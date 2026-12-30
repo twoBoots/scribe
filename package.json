@@ -12,11 +12,23 @@
     "./core": {
       "types": "./dist/core/index.d.mts",
       "import": "./dist/core/index.mjs"
+    },
+    "./vue": {
+      "types": "./dist/vue/index.d.mts",
+      "import": "./dist/vue/index.mjs"
     }
   },
   "files": [
     "dist"
   ],
+  "peerDependencies": {
+    "vue": "^3.3.0"
+  },
+  "peerDependenciesMeta": {
+    "vue": {
+      "optional": true
+    }
+  },
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
@@ -32,6 +44,7 @@
     "oxlint": "^1.0.0",
     "tsdown": "^0.23.13",
     "typescript": "^5.8.3",
-    "vitest": "^3.2.4"
+    "vitest": "^3.2.4",
+    "vue": "^3.5.0"
   }
 }
