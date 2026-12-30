@@ -35,4 +35,4 @@
   - [x] Sub-task: Write unit tests covering `load()` idempotency & concurrency deduplication, `start()`/`stop()` streaming & auto-load, `transcribe()` buffer/file flow, `subscribe()` notifications, `reset()`, and `destroy()` guards (Red)
   - [x] Sub-task: Implement `createScribe` and wire multi-entry exports (`src/core/index.ts`, `src/index.ts`) (Green)
   - [x] Sub-task: Refactor, verify full build (`npm run build`), `oxlint`, `oxfmt`, and >80% coverage across all modules (Refactor)
-- [~] Task: Phase 3 Verification & Checkpoint
+- [x] Task: Phase 3 Verification & Checkpoint [checkpoint: b7c15e1]
