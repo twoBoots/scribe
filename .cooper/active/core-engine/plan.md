@@ -7,11 +7,11 @@
   - [x] Sub-task: Create `package.json`, `tsconfig.json`, `tsdown.config.ts`, and `vitest.config.ts` (enforcing >80% coverage thresholds)
   - [x] Sub-task: Configure Oxc (`oxlint`, `oxfmt`) scripts, `.gitignore` (`node_modules/`, `dist/`, `coverage/`), and `.github/workflows/ci.yml`
   - [x] Sub-task: Install devDependencies (`npm install`) and verify `CI=true npm test`, `npm run lint`, and `npm run build` run cleanly on a baseline entrypoint
-- [~] Task: Phase 1 Verification & Checkpoint
+- [x] Task: Phase 1 Verification & Checkpoint [checkpoint: d8d691a]
 
 ## Phase 2: Errors, Asset Loader & Audio Pipeline
 
-- [ ] Task: Core Types & `ScribeError` (`src/core/types.ts`, `src/core/errors.ts`)
+- [~] Task: Core Types & `ScribeError` (`src/core/types.ts`, `src/core/errors.ts`)
   - [ ] Sub-task: Write unit tests for `ScribeError` codes, messages, and cause preservation (Red)
   - [ ] Sub-task: Implement `types.ts` and `errors.ts` (Green)
   - [ ] Sub-task: Refactor & verify strict types and coverage >80% (Refactor)
