@@ -20,4 +20,4 @@
   - [x] Sub-task: Write export verification tests for `src/vue/index.ts` (Red)
   - [x] Sub-task: Implement `src/vue/index.ts` exporting `useScribe` and TypeScript types (Green)
   - [x] Sub-task: Run `npm run build`, `npm run typecheck`, `npm run lint`, `npm run format:check`, and `npm run test:coverage`, and verify `dist/vue/index.mjs` keeps `vue` external (Refactor)
-- [ ] Task: Phase 2 Verification & Checkpoint
+- [x] Task: Phase 2 Verification & Checkpoint [checkpoint: 8e983a7]
