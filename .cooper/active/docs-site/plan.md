@@ -1,7 +1,7 @@
 # Implementation Plan: VitePress Documentation Site (`docs-site`)
 
 ## Phase 1: Tech Stack, Tooling & Validation Harness
-- [ ] Task: Document VitePress in Tech Stack & Configure Scripts
+- [~] Task: Document VitePress in Tech Stack & Configure Scripts
   - [ ] Sub-task: Update `.cooper/definition/tech-stack.md` to document VitePress under Documentation & Static Site Generation
   - [ ] Sub-task: Install `vitepress` as a `devDependency`, add `docs:dev`, `docs:build`, and `docs:preview` to `package.json`, and ignore `docs/.vitepress/cache/` and `docs/.vitepress/dist/` in `.gitignore`
 - [ ] Task: Automated Docs Validation Suite (TDD)
