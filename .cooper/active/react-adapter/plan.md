@@ -6,15 +6,15 @@
   - [x] Sub-task: Add `react` (`>=18.0.0`) to `peerDependencies` with `peerDependenciesMeta.react.optional = true` and add `./react` subpath export in `package.json`
   - [x] Sub-task: Add React dev/test dependencies (`react`, `react-dom`, `@types/react`, `@types/react-dom`, `happy-dom`) to `package.json` and install lockfile updates
   - [x] Sub-task: Update `tsdown.config.ts` to add `'react/index': 'src/react/index.ts'` entrypoint and externalize `'react'`
-- [ ] Task: Phase 1 Verification & Checkpoint
-  - [ ] Sub-task: Synchronize workflow rules and living specs (`git fetch origin main`)
-  - [ ] Sub-task: Run `CI=true npm test && npm run typecheck` to confirm existing core suite remains green
-  - [ ] Sub-task: Perform manual verification of `package.json` and `tsdown.config.ts` config
-  - [ ] Sub-task: Create Phase 1 checkpoint commit, attach Git Note, and push branch (`git push origin react-adapter`)
+- [x] Task: Phase 1 Verification & Checkpoint
+  - [x] Sub-task: Synchronize workflow rules and living specs (`git fetch origin main`)
+  - [x] Sub-task: Run `CI=true npm test && npm run typecheck` to confirm existing core suite remains green
+  - [x] Sub-task: Perform manual verification of `package.json` and `tsdown.config.ts` config
+  - [x] Sub-task: Create Phase 1 checkpoint commit, attach Git Note, and push branch (`git push origin react-adapter`)
 
 ## Phase 2: `useScribe` React Hook Implementation (TDD)
 
-- [ ] Task: Initial State, External Store Reactivity & Stable Action Callbacks
+- [~] Task: Initial State, External Store Reactivity & Stable Action Callbacks
   - [ ] Sub-task: Write failing unit tests in `src/react/use-scribe.test.ts` for initial idle flat state, reactive updates (`loading`, `progress`, `ready`, `listening`, `partialTranscript`, `transcript`, `segments`, `error`), `reset()`, and `===` callback identity stability across re-renders (Red)
   - [ ] Sub-task: Implement `src/react/use-scribe.ts` wrapping `createScribe(options)` with `useSyncExternalStore` and `useCallback` action methods (Green)
   - [ ] Sub-task: Refactor `src/react/use-scribe.ts` for clarity, strict typing, and Oxc lint/format compliance (Refactor)
