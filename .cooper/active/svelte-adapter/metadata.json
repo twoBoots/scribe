@@ -1,7 +1,7 @@
 {
   "track_id": "svelte-adapter",
   "type": "feature",
-  "status": "new",
+  "status": "completed",
   "capabilities": [
     "svelte-adapter"
   ],

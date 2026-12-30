@@ -11,19 +11,19 @@
   - [x] Sub-task: Record Phase 1 checkpoint commit, Git Note, and push to `origin/svelte-adapter`
 
 ## Phase 2: `useScribe` Store Implementation & Component Lifecycle
-- [~] Task: Implement `useScribe` Svelte `Readable<ScribeState>` store and lifecycle delegation
-  - [ ] Sub-task: Write failing unit tests in `src/svelte/use-scribe.test.ts` covering `Readable<ScribeState>` immediate emission, state update propagation, multiple subscribers, unsubscription, and bound/destructured lifecycle methods (`load`, `start`, `stop`, `transcribe`, `reset`, `destroy`) (Red)
-  - [ ] Sub-task: Implement `useScribe`, `UseScribeOptions`, and `SvelteScribeStore` in `src/svelte/use-scribe.ts` (Green)
-  - [ ] Sub-task: Refactor types and delegation for strict TypeScript compliance and clarity (Refactor)
-- [ ] Task: Implement `onDestroy` auto-cleanup, outside-component fallback, and SSR safety
-  - [ ] Sub-task: Write failing unit tests in `src/svelte/use-scribe.test.ts` covering `onDestroy` registration, idempotent teardown after manual `destroy()`, suppressed rejection on disposal failure, safe fallback when `onDestroy` throws outside component initialization, and SSR safety without browser globals (Red)
-  - [ ] Sub-task: Implement guarded `onDestroy` registration in `src/svelte/use-scribe.ts` (Green)
-  - [ ] Sub-task: Refactor and verify >80% coverage across `src/svelte/use-scribe.ts` (Refactor)
-- [ ] Task: Export `@twoBoots/scribe/svelte` barrel
-  - [ ] Sub-task: Write failing unit tests in `src/svelte/index.test.ts` verifying public exports of `src/svelte/index.ts` (Red)
-  - [ ] Sub-task: Create `src/svelte/index.ts` exporting `useScribe`, adapter types, and relevant core types (Green)
-  - [ ] Sub-task: Refactor and verify lint, formatting, and strict typecheck pass (Refactor)
-- [ ] Task: Phase 2 Verification & Checkpoint
-  - [ ] Sub-task: Run `git fetch origin main` and verify workflow/spec sync
-  - [ ] Sub-task: Run full quality gates (`CI=true npm run test:coverage`, `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run build`) and verify `dist/svelte/index.mjs` externalizes `svelte`
-  - [ ] Sub-task: Record Phase 2 checkpoint commit, Git Note, and push to `origin/svelte-adapter`
+- [x] Task: Implement `useScribe` Svelte `Readable<ScribeState>` store and lifecycle delegation (34d515f)
+  - [x] Sub-task: Write failing unit tests in `src/svelte/use-scribe.test.ts` covering `Readable<ScribeState>` immediate emission, state update propagation, multiple subscribers, unsubscription, and bound/destructured lifecycle methods (`load`, `start`, `stop`, `transcribe`, `reset`, `destroy`) (Red)
+  - [x] Sub-task: Implement `useScribe`, `UseScribeOptions`, and `SvelteScribeStore` in `src/svelte/use-scribe.ts` (Green)
+  - [x] Sub-task: Refactor types and delegation for strict TypeScript compliance and clarity (Refactor)
+- [x] Task: Implement `onDestroy` auto-cleanup, outside-component fallback, and SSR safety (34d515f)
+  - [x] Sub-task: Write failing unit tests in `src/svelte/use-scribe.test.ts` covering `onDestroy` registration, idempotent teardown after manual `destroy()`, suppressed rejection on disposal failure, safe fallback when `onDestroy` throws outside component initialization, and SSR safety without browser globals (Red)
+  - [x] Sub-task: Implement guarded `onDestroy` registration in `src/svelte/use-scribe.ts` (Green)
+  - [x] Sub-task: Refactor and verify >80% coverage across `src/svelte/use-scribe.ts` (Refactor)
+- [x] Task: Export `@twoBoots/scribe/svelte` barrel (34d515f)
+  - [x] Sub-task: Write failing unit tests in `src/svelte/index.test.ts` verifying public exports of `src/svelte/index.ts` (Red)
+  - [x] Sub-task: Create `src/svelte/index.ts` exporting `useScribe`, adapter types, and relevant core types (Green)
+  - [x] Sub-task: Refactor and verify lint, formatting, and strict typecheck pass (Refactor)
+- [x] Task: Phase 2 Verification & Checkpoint [checkpoint: 220e2e1]
+  - [x] Sub-task: Run `git fetch origin main` and verify workflow/spec sync
+  - [x] Sub-task: Run full quality gates (`CI=true npm run test:coverage`, `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run build`) and verify `dist/svelte/index.mjs` externalizes `svelte`
+  - [x] Sub-task: Record Phase 2 checkpoint commit, Git Note, and push to `origin/svelte-adapter`
