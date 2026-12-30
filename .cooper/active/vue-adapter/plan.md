@@ -1,7 +1,7 @@
 # Implementation Plan: Vue 3 Adapter (`useScribe`)
 
 ## Phase 1: Package & Build Configuration (`./vue` Entrypoint)
-- [ ] Task: Configure `vue` peerDependency, devDependency, and `./vue` entrypoint
+- [~] Task: Configure `vue` peerDependency, devDependency, and `./vue` entrypoint
   - [ ] Sub-task: Add `vue` (`^3.3.0`) to `peerDependencies`, mark `vue` optional in `peerDependenciesMeta`, add `vue` to `devDependencies`, and add `./vue` to `exports` in `package.json`
   - [ ] Sub-task: Add `'vue/index': 'src/vue/index.ts'` entry and `external: ['vue']` to `tsdown.config.ts`
   - [ ] Sub-task: Install dependencies (`npm install`) and verify existing `npm run typecheck` and `CI=true npm test` pass
