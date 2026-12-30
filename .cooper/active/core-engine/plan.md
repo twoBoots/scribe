@@ -23,11 +23,11 @@
   - [x] Sub-task: Write unit tests for `mixToMono`, `resampleTo16kMono`, `decodeAudioTo16kMono` (`Blob`, `ArrayBuffer`, `Float32Array`), and `MicCapture` lifecycle/permission denial/cleanup (Red)
   - [x] Sub-task: Implement `mixToMono`, `resampleTo16kMono`, `decodeAudioTo16kMono`, and `MicCapture` (Green)
   - [x] Sub-task: Refactor & verify coverage >80% (Refactor)
-- [~] Task: Phase 2 Verification & Checkpoint
+- [x] Task: Phase 2 Verification & Checkpoint [checkpoint: c3c1e8e]
 
 ## Phase 3: Worker Runtime Bridge, Scribe Controller & Public Exports
 
-- [ ] Task: Web Worker Runtime Bridge (`src/core/worker-runtime.ts`)
+- [~] Task: Web Worker Runtime Bridge (`src/core/worker-runtime.ts`)
   - [ ] Sub-task: Write unit tests for typed postMessage protocol (`init`, `start`, `push`, `stop`, `transcribe`, `dispose`), transferable buffers, partial/final/error events, and `UNSUPPORTED_ENVIRONMENT` in non-browser contexts (Red)
   - [ ] Sub-task: Implement `WorkerTinyAsrRuntime` (Green)
   - [ ] Sub-task: Refactor & verify coverage >80% (Refactor)
