@@ -34,12 +34,12 @@
 
 ## Phase 3: Public Entrypoint, Bundle Externalization & Final Quality Gates
 
-- [~] Task: Public `@twoBoots/scribe/react` Barrel & Build Verification
-  - [ ] Sub-task: Write failing unit test verifying `@twoBoots/scribe/react` barrel exports `useScribe` and TypeScript types (Red)
-  - [ ] Sub-task: Implement `src/react/index.ts` exporting `useScribe`, `UseScribeOptions`, `UseScribeReturn`, and core types (Green)
-  - [ ] Sub-task: Run `npm run build` and verify `dist/react/index.mjs` and `dist/react/index.d.mts` are generated with `react` kept as an external import (Refactor)
-- [ ] Task: Phase 3 Verification & Checkpoint
-  - [ ] Sub-task: Synchronize workflow rules and living specs (`git fetch origin main`)
-  - [ ] Sub-task: Run full quality gate: `CI=true npm run test:coverage && npm run typecheck && npm run lint && npm run format:check && npm run build`
-  - [ ] Sub-task: Perform manual verification of built `dist/react/index.mjs` external imports and `.d.mts` declarations
-  - [ ] Sub-task: Create Phase 3 checkpoint commit, attach Git Note, and push branch (`git push origin react-adapter`)
+- [x] Task: Public `@twoBoots/scribe/react` Barrel & Build Verification (37925af)
+  - [x] Sub-task: Write failing unit test verifying `@twoBoots/scribe/react` barrel exports `useScribe` and TypeScript types (Red)
+  - [x] Sub-task: Implement `src/react/index.ts` exporting `useScribe`, `UseScribeOptions`, `UseScribeReturn`, and core types (Green)
+  - [x] Sub-task: Run `npm run build` and verify `dist/react/index.mjs` and `dist/react/index.d.mts` are generated with `react` kept as an external import (Refactor)
+- [x] Task: Phase 3 Verification & Checkpoint
+  - [x] Sub-task: Synchronize workflow rules and living specs (`git fetch origin main`)
+  - [x] Sub-task: Run full quality gate: `CI=true npm run test:coverage && npm run typecheck && npm run lint && npm run format:check && npm run build`
+  - [x] Sub-task: Perform manual verification of built `dist/react/index.mjs` external imports and `.d.mts` declarations
+  - [x] Sub-task: Create Phase 3 checkpoint commit, attach Git Note, and push branch (`git push origin react-adapter`)
