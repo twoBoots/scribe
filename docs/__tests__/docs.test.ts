@@ -1,0 +1,113 @@
+import { readFileSync } from "node:fs";
+import { relative, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  DOCS_DIR,
+  extractMarkdownLinks,
+  findEmDashes,
+  findKillListMatches,
+  findUsSpellingMatches,
+  listMarkdownFiles,
+  resolveInternalDocTarget,
+} from "./docs-validation.js";
+
+const REPO_ROOT = resolve(process.cwd());
+
+const REQUIRED_ROUTES = [
+  "/guide/getting-started",
+  "/api/core",
+  "/guide/assets-and-caching",
+  "/guides/vue",
+  "/guides/react",
+  "/guides/svelte",
+  "/reference/errors",
+  "/demo",
+] as const;
+
+describe("docs validation helpers", () => {
+  it("should detect em-dashes with line numbers", () => {
+    expect(findEmDashes("Clean line\nBad \u2014 line")).toEqual([2]);
+    expect(findEmDashes("Standard - hyphen")).toEqual([]);
+  });
+
+  it("should detect kill-list marketing phrases in prose and ignore code blocks", () => {
+    expect(findKillListMatches("This provides a seamless experience.")).toEqual(["seamless"]);
+    expect(findKillListMatches("```ts\nconst seamless = true;\n```")).toEqual([]);
+  });
+
+  it("should detect US -ize spellings in prose while allowing code identifiers", () => {
+    expect(findUsSpellingMatches("This will initialize and optimize audio behavior.")).toEqual([
+      "initialize",
+      "optimize",
+      "behavior",
+    ]);
+    expect(findUsSpellingMatches("Call `initialize()` to initialise audio behaviour.")).toEqual([]);
+  });
+
+  it("should extract non-image Markdown links", () => {
+    expect(extractMarkdownLinks("See [Core API](/api/core) and ![logo](/logo.png).")).toEqual([
+      "/api/core",
+    ]);
+  });
+});
+
+describe("package.json docs scripts", () => {
+  it("should define docs:dev, docs:build, and docs:preview scripts", () => {
+    const pkg = JSON.parse(readFileSync(resolve(REPO_ROOT, "package.json"), "utf8")) as {
+      scripts?: Record<string, string>;
+    };
+    expect(pkg.scripts?.["docs:dev"]).toBe("vitepress dev docs");
+    expect(pkg.scripts?.["docs:build"]).toBe("vitepress build docs");
+    expect(pkg.scripts?.["docs:preview"]).toBe("vitepress preview docs");
+  });
+});
+
+describe("VitePress configuration", () => {
+  it("should configure base '/scribe/', strict dead-link checking, and required navigation links", async () => {
+    const mod = (await import("../.vitepress/config.js")) as {
+      default: {
+        base?: string;
+        ignoreDeadLinks?: boolean;
+        themeConfig?: {
+          nav?: Array<{ link?: string }>;
+          sidebar?: Array<{ items?: Array<{ link?: string }> }>;
+        };
+      };
+    };
+    const config = mod.default;
+
+    expect(config.base).toBe("/scribe/");
+    expect(config.ignoreDeadLinks).toBe(false);
+
+    const sidebarLinks = (config.themeConfig?.sidebar ?? []).flatMap((group) =>
+      (group.items ?? []).map((item) => item.link),
+    );
+    const navLinks = (config.themeConfig?.nav ?? []).map((item) => item.link);
+    const allLinks = new Set([...sidebarLinks, ...navLinks]);
+
+    for (const route of REQUIRED_ROUTES) {
+      expect(allLinks.has(route), `Expected VitePress nav/sidebar to include ${route}`).toBe(true);
+    }
+  });
+});
+
+describe("Markdown voice, spelling, and link integrity", () => {
+  it("should enforce zero em-dashes, zero kill-list phrases, Australian English, and valid internal links across all docs/**/*.md", () => {
+    const files = listMarkdownFiles(DOCS_DIR);
+    for (const filePath of files) {
+      const content = readFileSync(filePath, "utf8");
+      const rel = relative(REPO_ROOT, filePath);
+
+      expect(findEmDashes(content), `Em-dash found in ${rel}`).toEqual([]);
+      expect(findKillListMatches(content), `Kill-list phrase found in ${rel}`).toEqual([]);
+      expect(findUsSpellingMatches(content), `US spelling found in ${rel}`).toEqual([]);
+
+      for (const link of extractMarkdownLinks(content)) {
+        expect(
+          resolveInternalDocTarget(filePath, link, DOCS_DIR),
+          `Broken internal link "${link}" in ${rel}`,
+        ).toBe(true);
+      }
+    }
+  });
+});
