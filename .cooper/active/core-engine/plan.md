@@ -11,11 +11,11 @@
 
 ## Phase 2: Errors, Asset Loader & Audio Pipeline
 
-- [~] Task: Core Types & `ScribeError` (`src/core/types.ts`, `src/core/errors.ts`)
-  - [ ] Sub-task: Write unit tests for `ScribeError` codes, messages, and cause preservation (Red)
-  - [ ] Sub-task: Implement `types.ts` and `errors.ts` (Green)
-  - [ ] Sub-task: Refactor & verify strict types and coverage >80% (Refactor)
-- [ ] Task: Cache API Asset Loader with Progress & Fallback (`src/core/asset-loader.ts`)
+- [x] Task: Core Types & `ScribeError` (`src/core/types.ts`, `src/core/errors.ts`) (af5231b)
+  - [x] Sub-task: Write unit tests for `ScribeError` codes, messages, and cause preservation (Red)
+  - [x] Sub-task: Implement `types.ts` and `errors.ts` (Green)
+  - [x] Sub-task: Refactor & verify strict types and coverage >80% (Refactor)
+- [~] Task: Cache API Asset Loader with Progress & Fallback (`src/core/asset-loader.ts`)
   - [ ] Sub-task: Write unit tests for Cache API hit/miss, streaming progress updates, Cache API fallback to uncached `fetch`, HTTP/network failure (`ASSET_LOAD_FAILED`), and `AbortSignal` cancellation (Red)
   - [ ] Sub-task: Implement `loadAsset` and `loadScribeAssets` (Green)
   - [ ] Sub-task: Refactor & verify coverage >80% (Refactor)
