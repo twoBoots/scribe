@@ -1,11 +1,11 @@
 # Implementation Plan: Svelte Adapter (`svelte-adapter`)
 
 ## Phase 1: Package & Build Configuration
-- [~] Task: Configure `svelte` optional peer dependency and `./svelte` entrypoint
-  - [ ] Sub-task: Add `svelte` (`^4.0.0 || ^5.0.0`) to `peerDependencies` with `peerDependenciesMeta.svelte.optional = true`, add `svelte` to `devDependencies`, and install lockfile updates
-  - [ ] Sub-task: Add `./svelte` subpath export to `package.json` (`./dist/svelte/index.d.mts` and `./dist/svelte/index.mjs`)
-  - [ ] Sub-task: Add `svelte/index` entrypoint and externalize `svelte` / `svelte/*` in `tsdown.config.ts`
-- [ ] Task: Phase 1 Verification & Checkpoint
+- [x] Task: Configure `svelte` optional peer dependency and `./svelte` entrypoint (021de0a)
+  - [x] Sub-task: Add `svelte` (`^4.0.0 || ^5.0.0`) to `peerDependencies` with `peerDependenciesMeta.svelte.optional = true`, add `svelte` to `devDependencies`, and install lockfile updates
+  - [x] Sub-task: Add `./svelte` subpath export to `package.json` (`./dist/svelte/index.d.mts` and `./dist/svelte/index.mjs`)
+  - [x] Sub-task: Add `svelte/index` entrypoint and externalize `svelte` / `svelte/*` in `tsdown.config.ts`
+- [~] Task: Phase 1 Verification & Checkpoint
   - [ ] Sub-task: Run `git fetch origin main` and verify workflow/spec sync
   - [ ] Sub-task: Verify existing test suite (`CI=true npm test`) and typecheck (`npm run typecheck`) remain green
   - [ ] Sub-task: Record Phase 1 checkpoint commit, Git Note, and push to `origin/svelte-adapter`
