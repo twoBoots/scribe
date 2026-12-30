@@ -31,8 +31,8 @@
   - [x] Sub-task: Write unit tests for typed postMessage protocol (`init`, `start`, `push`, `stop`, `transcribe`, `dispose`), transferable buffers, partial/final/error events, and `UNSUPPORTED_ENVIRONMENT` in non-browser contexts (Red)
   - [x] Sub-task: Implement `WorkerTinyAsrRuntime` (Green)
   - [x] Sub-task: Refactor & verify coverage >80% (Refactor)
-- [~] Task: `createScribe` Controller & Public Entrypoints (`src/core/scribe.ts`, `src/core/index.ts`, `src/index.ts`)
-  - [ ] Sub-task: Write unit tests covering `load()` idempotency & concurrency deduplication, `start()`/`stop()` streaming & auto-load, `transcribe()` buffer/file flow, `subscribe()` notifications, `reset()`, and `destroy()` guards (Red)
-  - [ ] Sub-task: Implement `createScribe` and wire multi-entry exports (`src/core/index.ts`, `src/index.ts`) (Green)
-  - [ ] Sub-task: Refactor, verify full build (`npm run build`), `oxlint`, `oxfmt`, and >80% coverage across all modules (Refactor)
-- [ ] Task: Phase 3 Verification & Checkpoint
+- [x] Task: `createScribe` Controller & Public Entrypoints (`src/core/scribe.ts`, `src/core/index.ts`, `src/index.ts`) (d05b6ac)
+  - [x] Sub-task: Write unit tests covering `load()` idempotency & concurrency deduplication, `start()`/`stop()` streaming & auto-load, `transcribe()` buffer/file flow, `subscribe()` notifications, `reset()`, and `destroy()` guards (Red)
+  - [x] Sub-task: Implement `createScribe` and wire multi-entry exports (`src/core/index.ts`, `src/index.ts`) (Green)
+  - [x] Sub-task: Refactor, verify full build (`npm run build`), `oxlint`, `oxfmt`, and >80% coverage across all modules (Refactor)
+- [~] Task: Phase 3 Verification & Checkpoint
