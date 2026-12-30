@@ -1,2 +1,7 @@
-# Troop Worktrees
+# Troop worktrees
 .worktrees/
+
+# Node / Build / Coverage
+node_modules/
+dist/
+coverage/
