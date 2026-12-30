@@ -25,6 +25,7 @@ const state = ref<ScribeState>({
 
 let controller: ScribeController | null = null;
 let unsubscribe: (() => void) | null = null;
+let rebuildPromise: Promise<void> | null = null;
 
 async function teardownController(): Promise<void> {
   unsubscribe?.();
@@ -44,20 +45,44 @@ function attachController(next: ScribeController): void {
   });
 }
 
-async function rebuildController(): Promise<void> {
-  await teardownController();
-  if (mode.value === "simulated") {
-    attachController(createSimulatedDemoScribe());
-  } else {
-    attachController(
-      createLiveDemoScribe({
-        wasmUrl: wasmUrl.value.trim(),
-        modelUrl: modelUrl.value.trim(),
-        workerUrl: workerUrl.value.trim() || undefined,
-        language: language.value.trim() || undefined,
-      }),
-    );
+function rebuildController(): Promise<void> {
+  const previous = rebuildPromise;
+  const run = async (): Promise<void> => {
+    if (previous) {
+      await previous;
+    }
+    await teardownController();
+    if (mode.value === "simulated") {
+      attachController(createSimulatedDemoScribe());
+    } else {
+      attachController(
+        createLiveDemoScribe({
+          wasmUrl: wasmUrl.value.trim(),
+          modelUrl: modelUrl.value.trim(),
+          workerUrl: workerUrl.value.trim() || undefined,
+          language: language.value.trim() || undefined,
+        }),
+      );
+    }
+  };
+
+  const current = run().finally(() => {
+    if (rebuildPromise === current) {
+      rebuildPromise = null;
+    }
+  });
+  rebuildPromise = current;
+  return current;
+}
+
+async function ensureController(): Promise<ScribeController | null> {
+  if (rebuildPromise) {
+    await rebuildPromise;
   }
+  if (!controller) {
+    await rebuildController();
+  }
+  return controller;
 }
 
 async function selectMode(nextMode: DemoMode): Promise<void> {
@@ -69,25 +94,21 @@ async function selectMode(nextMode: DemoMode): Promise<void> {
 }
 
 async function handleLoad(): Promise<void> {
-  if (!controller) {
-    await rebuildController();
-  }
+  const active = await ensureController();
   try {
-    await controller?.load();
+    await active?.load();
   } catch {
     // Error is already captured in state.error by createScribe.
   }
 }
 
 async function handleToggleRecording(): Promise<void> {
-  if (!controller) {
-    await rebuildController();
-  }
+  const active = await ensureController();
   try {
     if (state.value.isListening) {
-      await controller?.stop();
+      await active?.stop();
     } else {
-      await controller?.start();
+      await active?.start();
     }
   } catch {
     // Error is already captured in state.error by createScribe.
@@ -95,11 +116,9 @@ async function handleToggleRecording(): Promise<void> {
 }
 
 async function handleSampleTranscribe(): Promise<void> {
-  if (!controller) {
-    await rebuildController();
-  }
+  const active = await ensureController();
   try {
-    await controller?.transcribe(new Float32Array(16000));
+    await active?.transcribe(new Float32Array(16000));
   } catch {
     // Error is already captured in state.error by createScribe.
   }
@@ -111,13 +130,13 @@ async function handleFileUpload(event: Event): Promise<void> {
   if (!file) {
     return;
   }
-  if (!controller) {
-    await rebuildController();
-  }
+  const active = await ensureController();
   try {
-    await controller?.transcribe(file);
+    await active?.transcribe(file);
   } catch {
     // Error is already captured in state.error by createScribe.
+  } finally {
+    input.value = "";
   }
 }
 

@@ -25,6 +25,8 @@ const SIMULATED_PHRASES = [
   "Testing browser speech recognition with TinyASR running on-device.",
 ] as const;
 
+const FINAL_SIMULATED_PHRASE: string = SIMULATED_PHRASES[2];
+
 function delay(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
@@ -97,15 +99,14 @@ export function createSimulatedDemoScribe(options: SimulatedDemoOptions = {}): S
         pushAudio() {
           const phrase =
             SIMULATED_PHRASES[Math.min(chunkIndex, SIMULATED_PHRASES.length - 1)] ??
-            SIMULATED_PHRASES[SIMULATED_PHRASES.length - 1];
+            FINAL_SIMULATED_PHRASE;
           chunkIndex += 1;
           activeCallbacks.onPartial?.(phrase);
         },
         async stopStream(): Promise<TranscriptionResult> {
-          const finalText = SIMULATED_PHRASES[SIMULATED_PHRASES.length - 1];
           const result: TranscriptionResult = {
-            transcript: finalText,
-            segments: [{ text: finalText, startMs: 0, endMs: 2400, isFinal: true }],
+            transcript: FINAL_SIMULATED_PHRASE,
+            segments: [{ text: FINAL_SIMULATED_PHRASE, startMs: 0, endMs: 2400, isFinal: true }],
           };
           activeCallbacks.onFinal?.(result);
           return result;

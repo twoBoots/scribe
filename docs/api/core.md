@@ -132,7 +132,7 @@ Registers a state listener invoked on every state transition. Returns an unsubsc
 
 ```ts
 const unsubscribe = scribe.subscribe((state) => {
-  if (state.isLoading && state.progress?.ratio !== null && state.progress) {
+  if (state.isLoading && state.progress && state.progress.ratio !== null) {
     console.log(`${state.progress.asset}: ${Math.round(state.progress.ratio * 100)}%`);
   }
 });

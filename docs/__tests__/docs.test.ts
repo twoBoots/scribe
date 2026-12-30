@@ -95,6 +95,7 @@ describe("VitePress configuration", () => {
 describe("Markdown voice, spelling, and link integrity", () => {
   it("should enforce zero em-dashes, zero kill-list phrases, Australian English, and valid internal links across all docs/**/*.md", () => {
     const files = listMarkdownFiles(DOCS_DIR);
+    expect(files.length).toBeGreaterThan(0);
     for (const filePath of files) {
       const content = readFileSync(filePath, "utf8");
       const rel = relative(REPO_ROOT, filePath);
@@ -234,6 +235,7 @@ describe("GitHub Pages deployment workflow", () => {
     expect(yaml).toContain("push:");
     expect(yaml).toContain("branches: [main]");
     expect(yaml).toContain("pull_request:");
+    expect(yaml).toContain('"src/**"');
     expect(yaml).toContain("workflow_dispatch:");
     expect(yaml).toContain("contents: read");
     expect(yaml).toContain("pages: write");

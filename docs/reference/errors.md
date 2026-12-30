@@ -7,7 +7,7 @@ Every failure surfaced by `@twoBoots/scribe` is an instance of `ScribeError` wit
 Use the `isScribeError` type guard to narrow caught exceptions or `state.error`:
 
 ```ts
-import { createScribe, isScribeError, type ScribeErrorCode } from "@twoBoots/scribe";
+import { isScribeError, type ScribeErrorCode } from "@twoBoots/scribe";
 
 function handleScribeError(error: unknown): void {
   if (!isScribeError(error)) {
