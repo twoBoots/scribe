@@ -32,9 +32,9 @@
   - [x] Sub-task: Write tests for the simulated demo runtime/controller flow and SSR-safe `<ClientOnly>` embedding in `docs/demo.md` (Red)
   - [x] Sub-task: Implement `docs/components/ScribeDemo.vue`, register it in `docs/.vitepress/theme/index.ts`, and author `docs/demo.md` with simulated + live URL modes and standalone link (Green)
   - [x] Sub-task: Verify `npm run docs:build` compiles cleanly with SSR and `npm run docs:preview` serves the demo under `/scribe/` (Refactor)
-- [~] Task: GitHub Pages Workflow (`.github/workflows/docs.yml`)
-  - [ ] Sub-task: Write tests validating `.github/workflows/docs.yml` triggers (`push` on `main`, `pull_request`, `workflow_dispatch`), Pages permissions, build step (`npm run docs:build`), and artifact path (`docs/.vitepress/dist`) (Red)
-  - [ ] Sub-task: Create `.github/workflows/docs.yml` for automated GitHub Pages deployment (Green)
-  - [ ] Sub-task: Verify workflow YAML structure and PR build-only gating (Refactor)
-- [ ] Task: Phase 3 Verification & Checkpoint
-  - [ ] Sub-task: Sync `origin/main`, run full verification (`npm run lint`, `npm run format:check`, `npm run typecheck`, `CI=true npm run test:coverage`, `npm run build`, `npm run docs:build`), commit checkpoint with Git Note, and push branch
+- [x] Task: GitHub Pages Workflow (`.github/workflows/docs.yml`) (a95718d)
+  - [x] Sub-task: Write tests validating `.github/workflows/docs.yml` triggers (`push` on `main`, `pull_request`, `workflow_dispatch`), Pages permissions, build step (`npm run docs:build`), and artifact path (`docs/.vitepress/dist`) (Red)
+  - [x] Sub-task: Create `.github/workflows/docs.yml` for automated GitHub Pages deployment (Green)
+  - [x] Sub-task: Verify workflow YAML structure and PR build-only gating (Refactor)
+- [x] Task: Phase 3 Verification & Checkpoint [checkpoint: a0b7686]
+  - [x] Sub-task: Sync `origin/main`, run full verification (`npm run lint`, `npm run format:check`, `npm run typecheck`, `CI=true npm run test:coverage`, `npm run build`, `npm run docs:build`), commit checkpoint with Git Note, and push branch

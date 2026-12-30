@@ -1,7 +1,7 @@
 {
   "track_id": "docs-site",
   "type": "feature",
-  "status": "new",
+  "status": "completed",
   "capabilities": [
     "docs-site"
   ],
