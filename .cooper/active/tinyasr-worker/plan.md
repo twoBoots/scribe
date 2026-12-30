@@ -2,7 +2,7 @@
 
 ## Phase 1: Gzip Decompression & WASM Engine Binding
 
-- [ ] Task: Gzip Detection & Decompression Helper (`src/worker/gzip.ts`)
+- [~] Task: Gzip Detection & Decompression Helper (`src/worker/gzip.ts`)
   - [ ] Sub-task: Write unit tests for `isGzipBuffer` and `maybeDecompressGzip` covering gzip round-trip, uncompressed pass-through, missing `DecompressionStream`, custom decompressor, and corrupt payloads (`src/worker/gzip.test.ts`) (Red)
   - [ ] Sub-task: Implement `isGzipBuffer` and `maybeDecompressGzip` in `src/worker/gzip.ts` (Green)
   - [ ] Sub-task: Refactor, run `npm run lint` and `npm run typecheck`, and verify >80% coverage (Refactor)
