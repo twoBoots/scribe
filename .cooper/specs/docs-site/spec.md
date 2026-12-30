@@ -6,62 +6,62 @@ Defines the VitePress documentation site for `@twoBoots/scribe` (`useScribe`), i
 ## Requirements
 
 ### Site Build & Navigation
-+ GIVEN the VitePress configuration under `docs/.vitepress/config.ts`
+- GIVEN the VitePress configuration under `docs/.vitepress/config.ts`
   WHEN `npm run docs:build` is executed
   THEN the static site compiles cleanly to `docs/.vitepress/dist` with base path `/scribe/` and zero dead internal links.
 
-+ GIVEN the repository `package.json`
+- GIVEN the repository `package.json`
   WHEN a developer inspects the npm scripts
   THEN `docs:dev`, `docs:build`, and `docs:preview` are defined and invoke VitePress against the `docs` directory.
 
-+ GIVEN a visitor navigating the documentation site
+- GIVEN a visitor navigating the documentation site
   WHEN the sidebar and top navigation are rendered
   THEN direct links exist for Getting Started, Core API (`createScribe`), TinyASR Assets & Caching, Vue Guide, React Guide, Svelte Guide, Error Codes & Troubleshooting, and the Interactive Demo.
 
 ### Required Content Coverage
-+ GIVEN a developer reading the Getting Started guide
+- GIVEN a developer reading the Getting Started guide
   WHEN they follow the setup instructions
   THEN they find installation commands for `@twoBoots/scribe`, browser requirements, and a minimal copy-pasteable TypeScript example.
 
-+ GIVEN a developer reading the Core API reference
+- GIVEN a developer reading the Core API reference
   WHEN they inspect `createScribe`
   THEN `ScribeOptions`, `ScribeState`, `ScribeStatus`, `DownloadProgress`, `TranscriptSegment`, `TranscriptionResult`, and all controller methods (`getState`, `subscribe`, `load`, `start`, `stop`, `transcribe`, `reset`, `destroy`) are documented with accurate TypeScript signatures.
 
-+ GIVEN a developer reading the TinyASR WASM & Model Hosting and Caching guide
+- GIVEN a developer reading the TinyASR WASM & Model Hosting and Caching guide
   WHEN they configure self-hosted assets
   THEN the guide documents `wasmUrl`, `modelUrl`, `vadUrl`, `workerUrl`, CORS and cross-origin isolation considerations, browser Cache API storage (`cache`, `cacheName`), cache fallback behaviour, and streaming download progress.
 
-+ GIVEN a developer reading the Framework Guides
+- GIVEN a developer reading the Framework Guides
   WHEN they open the Vue, React, or Svelte guide
   THEN each page provides copy-pasteable TypeScript examples for `useScribe` showing reactive state, lifecycle cleanup, and error handling.
 
-+ GIVEN a developer reading the Error Codes & Troubleshooting reference
+- GIVEN a developer reading the Error Codes & Troubleshooting reference
   WHEN they look up `ScribeError` or `isScribeError`
   THEN every `ScribeErrorCode` (`UNSUPPORTED_ENVIRONMENT`, `PERMISSION_DENIED`, `ASSET_LOAD_FAILED`, `ENGINE_INIT_FAILED`, `TRANSCRIPTION_FAILED`, `INVALID_STATE`) is documented with its cause and concrete recovery steps.
 
 ### Voice & Prose Standards
-+ GIVEN any Markdown documentation file under `docs/`
+- GIVEN any Markdown documentation file under `docs/`
   WHEN automated documentation validation runs
   THEN the file contains zero em-dashes (`\u2014`), zero kill-list marketing phrases, and uses Australian English (`-ise` spelling) in prose.
 
 ### Interactive Demo
-+ GIVEN a visitor opening the Interactive Demo page in a browser
+- GIVEN a visitor opening the Interactive Demo page in a browser
   WHEN they trigger the simulated transcription flow
   THEN the embedded demo uses `createScribe` to demonstrate live state transitions (`idle`, `loading` with progress, `ready`, `listening` with partial and final transcripts) without requiring external TinyASR binary downloads.
 
-+ GIVEN a visitor providing custom `wasmUrl` and `modelUrl` values in the Interactive Demo
+- GIVEN a visitor providing custom `wasmUrl` and `modelUrl` values in the Interactive Demo
   WHEN they switch to live mode and start capture or transcribe audio
   THEN the demo configures `createScribe` with the supplied URLs and surfaces typed `ScribeError` messages on failure.
 
-+ GIVEN `npm run docs:build` running in Node.js (SSR)
+- GIVEN `npm run docs:build` running in Node.js (SSR)
   WHEN the Interactive Demo page is statically rendered
   THEN the build succeeds without referencing browser-only globals during SSR.
 
 ### Automated GitHub Pages Deployment
-+ GIVEN the GitHub Actions workflow `.github/workflows/docs.yml`
+- GIVEN the GitHub Actions workflow `.github/workflows/docs.yml`
   WHEN commits are pushed to `main`
   THEN the workflow installs dependencies, builds the VitePress site, uploads `docs/.vitepress/dist`, and deploys it to GitHub Pages with `contents: read`, `pages: write`, and `id-token: write` permissions.
 
-+ GIVEN a pull request targeting `main`
+- GIVEN a pull request targeting `main`
   WHEN `.github/workflows/docs.yml` runs
   THEN the workflow verifies that `npm run docs:build` succeeds without deploying to GitHub Pages.
