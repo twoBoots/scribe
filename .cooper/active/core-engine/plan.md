@@ -2,7 +2,7 @@
 
 ## Phase 1: Package & Tooling Scaffold
 
-- [ ] Task: Update Tech Stack & Initialize `@twoBoots/scribe` Package Scaffold
+- [~] Task: Update Tech Stack & Initialize `@twoBoots/scribe` Package Scaffold
   - [ ] Sub-task: Document `tsdown` bundler and dev tooling in `.cooper/definition/tech-stack.md`
   - [ ] Sub-task: Create `package.json`, `tsconfig.json`, `tsdown.config.ts`, and `vitest.config.ts` (enforcing >80% coverage thresholds)
   - [ ] Sub-task: Configure Oxc (`oxlint`, `oxfmt`) scripts, `.gitignore` (`node_modules/`, `dist/`, `coverage/`), and `.github/workflows/ci.yml`
