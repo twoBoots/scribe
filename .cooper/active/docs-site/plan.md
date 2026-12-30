@@ -4,15 +4,15 @@
 - [x] Task: Document VitePress in Tech Stack & Configure Scripts (585b40b)
   - [x] Sub-task: Update `.cooper/definition/tech-stack.md` to document VitePress under Documentation & Static Site Generation
   - [x] Sub-task: Install `vitepress` as a `devDependency`, add `docs:dev`, `docs:build`, and `docs:preview` to `package.json`, and ignore `docs/.vitepress/cache/` and `docs/.vitepress/dist/` in `.gitignore`
-- [~] Task: Automated Docs Validation Suite (TDD)
-  - [ ] Sub-task: Write failing Vitest tests verifying required docs pages, `package.json` docs scripts, zero em-dashes, zero kill-list marketing phrases, Australian English prose rules, and internal Markdown link integrity (Red)
-  - [ ] Sub-task: Scaffold `docs/.vitepress/config.ts` with `base: "/scribe/"`, `ignoreDeadLinks: false`, top nav, and sidebar structure (Green)
-  - [ ] Sub-task: Refactor validation helpers and verify `vitest` discovers and executes docs tests cleanly (Refactor)
-- [ ] Task: Phase 1 Verification & Checkpoint
-  - [ ] Sub-task: Sync `origin/main`, run `CI=true npm test`, `npm run lint`, and `npm run typecheck`, commit checkpoint with Git Note, and push branch
+- [x] Task: Automated Docs Validation Suite (TDD) (1042432)
+  - [x] Sub-task: Write failing Vitest tests verifying required docs pages, `package.json` docs scripts, zero em-dashes, zero kill-list marketing phrases, Australian English prose rules, and internal Markdown link integrity (Red)
+  - [x] Sub-task: Scaffold `docs/.vitepress/config.ts` with `base: "/scribe/"`, `ignoreDeadLinks: false`, top nav, and sidebar structure (Green)
+  - [x] Sub-task: Refactor validation helpers and verify `vitest` discovers and executes docs tests cleanly (Refactor)
+- [x] Task: Phase 1 Verification & Checkpoint [checkpoint: 56c9fc4]
+  - [x] Sub-task: Sync `origin/main`, run `CI=true npm test`, `npm run lint`, and `npm run typecheck`, commit checkpoint with Git Note, and push branch
 
 ## Phase 2: Core & Framework Documentation Pages
-- [ ] Task: Landing, Getting Started & Core API Pages
+- [~] Task: Landing, Getting Started & Core API Pages
   - [ ] Sub-task: Write/expand tests asserting required headings and TypeScript examples in `docs/index.md`, `docs/guide/getting-started.md`, and `docs/api/core.md` (Red)
   - [ ] Sub-task: Author `docs/index.md`, `docs/guide/getting-started.md`, and `docs/api/core.md` in strict `speak-like-me` voice (Green)
   - [ ] Sub-task: Review prose against `speak-like-me` rules and verify all `createScribe` signatures match `src/core/types.ts` (Refactor)
