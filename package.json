@@ -19,6 +19,7 @@
   ],
   "scripts": {
     "build": "tsdown",
+    "build:demo": "tsdown --config demo/tsdown.config.ts",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint src demo/src",
     "format": "oxfmt --write src demo/src",
