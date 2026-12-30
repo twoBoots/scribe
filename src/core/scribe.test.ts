@@ -1,0 +1,248 @@
+import { describe, expect, it, vi } from "vitest";
+import { ScribeError, createPermissionDeniedError } from "./errors.js";
+import { createScribe } from "./scribe.js";
+import type {
+  MicCaptureController,
+  ScribeState,
+  TinyAsrRuntime,
+  TinyAsrRuntimeCallbacks,
+  TranscriptionResult,
+} from "./types.js";
+
+function createMockRuntime(overrides: Partial<TinyAsrRuntime> = {}) {
+  let callbacks: TinyAsrRuntimeCallbacks = {};
+  const pushedChunks: Float32Array[] = [];
+
+  const runtime: TinyAsrRuntime = {
+    init: vi.fn(async (_params, cb) => {
+      callbacks = cb;
+    }),
+    startStream: vi.fn(async () => {}),
+    pushAudio: vi.fn((chunk) => {
+      pushedChunks.push(chunk);
+    }),
+    stopStream: vi.fn(async () => ({
+      transcript: "hello world",
+      segments: [{ text: "hello world", isFinal: true }],
+    })),
+    transcribeBuffer: vi.fn(async () => ({
+      transcript: "recorded clip",
+      segments: [{ text: "recorded clip", startMs: 0, endMs: 1000, isFinal: true }],
+    })),
+    dispose: vi.fn(),
+    ...overrides,
+  };
+
+  return {
+    runtime,
+    pushedChunks,
+    emitPartial: (text: string) => callbacks.onPartial?.(text),
+    emitFinal: (result: TranscriptionResult) => callbacks.onFinal?.(result),
+    emitError: (err: Error) => callbacks.onError?.(err),
+  };
+}
+
+function createMockMicCapture() {
+  let chunkHandler: ((chunk: Float32Array) => void) | null = null;
+  const mic: MicCaptureController = {
+    start: vi.fn(async (onChunk) => {
+      chunkHandler = onChunk;
+    }),
+    stop: vi.fn(async () => {
+      chunkHandler = null;
+    }),
+  };
+
+  return {
+    mic,
+    emitChunk: (chunk: Float32Array) => chunkHandler?.(chunk),
+  };
+}
+
+function createOkFetcher() {
+  return vi.fn(async () => new Response(new Uint8Array([1, 2, 3, 4]), { status: 200 }));
+}
+
+describe("createScribe", () => {
+  it("should start in idle state, load assets with progress, and deduplicate concurrent load() calls", async () => {
+    const { runtime } = createMockRuntime();
+    const fetcher = createOkFetcher();
+    const states: ScribeState[] = [];
+
+    const scribe = createScribe({
+      wasmUrl: "https://cdn.example.com/tinyasr.wasm",
+      modelUrl: "https://cdn.example.com/en.tzf.gz",
+      cache: false,
+      fetcher,
+      runtimeFactory: () => runtime,
+    });
+
+    expect(scribe.getState().status).toBe("idle");
+    const unsubscribe = scribe.subscribe((state) => states.push(state));
+
+    // Concurrent loads should deduplicate
+    await Promise.all([scribe.load(), scribe.load()]);
+
+    expect(fetcher).toHaveBeenCalledTimes(2); // 1 wasm + 1 model, not 4
+    expect(runtime.init).toHaveBeenCalledTimes(1);
+    expect(scribe.getState().status).toBe("ready");
+    expect(scribe.getState().isReady).toBe(true);
+    expect(states.some((s) => s.status === "loading")).toBe(true);
+
+    // Calling load() again when already ready is idempotent
+    await scribe.load();
+    expect(runtime.init).toHaveBeenCalledTimes(1);
+
+    unsubscribe();
+  });
+
+  it("should transition to error state with ASSET_LOAD_FAILED when asset fetch fails", async () => {
+    const { runtime } = createMockRuntime();
+    const scribe = createScribe({
+      wasmUrl: "https://cdn.example.com/missing.wasm",
+      modelUrl: "https://cdn.example.com/en.tzf.gz",
+      cache: false,
+      fetcher: vi.fn(async () => new Response("Not Found", { status: 404 })),
+      runtimeFactory: () => runtime,
+    });
+
+    await expect(scribe.load()).rejects.toMatchObject({
+      name: "ScribeError",
+      code: "ASSET_LOAD_FAILED",
+    });
+    expect(scribe.getState().status).toBe("error");
+    expect(scribe.getState().error?.code).toBe("ASSET_LOAD_FAILED");
+  });
+
+  it("should auto-load on start(), stream mic audio chunks, update partial/final transcripts, and stop cleanly", async () => {
+    const mockRuntime = createMockRuntime();
+    const mockMic = createMockMicCapture();
+
+    const scribe = createScribe({
+      wasmUrl: "https://cdn.example.com/tinyasr.wasm",
+      modelUrl: "https://cdn.example.com/en.tzf.gz",
+      cache: false,
+      fetcher: createOkFetcher(),
+      runtimeFactory: () => mockRuntime.runtime,
+      micCaptureFactory: () => mockMic.mic,
+    });
+
+    await scribe.start();
+    expect(scribe.getState().status).toBe("listening");
+    expect(scribe.getState().isListening).toBe(true);
+
+    const chunk = new Float32Array([0.1, 0.2]);
+    mockMic.emitChunk(chunk);
+    expect(mockRuntime.pushedChunks).toEqual([chunk]);
+
+    mockRuntime.emitPartial("hel");
+    expect(scribe.getState().partialTranscript).toBe("hel");
+
+    const finalResult = await scribe.stop();
+    expect(finalResult.transcript).toBe("hello world");
+    expect(scribe.getState().status).toBe("ready");
+    expect(scribe.getState().isListening).toBe(false);
+    expect(scribe.getState().partialTranscript).toBe("");
+    expect(scribe.getState().transcript).toBe("hello world");
+    expect(scribe.getState().segments).toEqual([{ text: "hello world", isFinal: true }]);
+    expect(mockMic.mic.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it("should surface PERMISSION_DENIED error and keep mic clean when permission is denied", async () => {
+    const mockRuntime = createMockRuntime();
+    const deniedMic: MicCaptureController = {
+      start: vi.fn(async () => {
+        throw createPermissionDeniedError();
+      }),
+      stop: vi.fn(async () => {}),
+    };
+
+    const scribe = createScribe({
+      wasmUrl: "https://cdn.example.com/tinyasr.wasm",
+      modelUrl: "https://cdn.example.com/en.tzf.gz",
+      cache: false,
+      fetcher: createOkFetcher(),
+      runtimeFactory: () => mockRuntime.runtime,
+      micCaptureFactory: () => deniedMic,
+    });
+
+    await expect(scribe.start()).rejects.toMatchObject({
+      name: "ScribeError",
+      code: "PERMISSION_DENIED",
+    });
+    expect(scribe.getState().status).toBe("error");
+    expect(scribe.getState().error?.code).toBe("PERMISSION_DENIED");
+    expect(deniedMic.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it("should auto-load and transcribe audio buffer/file via transcribe()", async () => {
+    const mockRuntime = createMockRuntime();
+    const statuses: string[] = [];
+
+    const scribe = createScribe({
+      wasmUrl: "https://cdn.example.com/tinyasr.wasm",
+      modelUrl: "https://cdn.example.com/en.tzf.gz",
+      cache: false,
+      fetcher: createOkFetcher(),
+      runtimeFactory: () => mockRuntime.runtime,
+      audioDecoder: vi.fn(async () => new Float32Array([0.5, -0.5])),
+    });
+
+    scribe.subscribe((s) => statuses.push(s.status));
+
+    const result = await scribe.transcribe(new ArrayBuffer(16));
+    expect(result.transcript).toBe("recorded clip");
+    expect(statuses).toContain("transcribing");
+    expect(scribe.getState().status).toBe("ready");
+    expect(scribe.getState().transcript).toBe("recorded clip");
+    expect(scribe.getState().segments).toHaveLength(1);
+  });
+
+  it("should reset transcript and error state while keeping loaded model ready", async () => {
+    const mockRuntime = createMockRuntime();
+    const scribe = createScribe({
+      wasmUrl: "https://cdn.example.com/tinyasr.wasm",
+      modelUrl: "https://cdn.example.com/en.tzf.gz",
+      cache: false,
+      fetcher: createOkFetcher(),
+      runtimeFactory: () => mockRuntime.runtime,
+    });
+
+    await scribe.transcribe(new Float32Array([0.1, 0.2]));
+    expect(scribe.getState().transcript).toBe("recorded clip");
+
+    scribe.reset();
+    expect(scribe.getState().transcript).toBe("");
+    expect(scribe.getState().partialTranscript).toBe("");
+    expect(scribe.getState().segments).toEqual([]);
+    expect(scribe.getState().error).toBeNull();
+    expect(scribe.getState().status).toBe("ready");
+  });
+
+  it("should stop active capture, dispose runtime, and reject subsequent calls after destroy()", async () => {
+    const mockRuntime = createMockRuntime();
+    const mockMic = createMockMicCapture();
+
+    const scribe = createScribe({
+      wasmUrl: "https://cdn.example.com/tinyasr.wasm",
+      modelUrl: "https://cdn.example.com/en.tzf.gz",
+      cache: false,
+      fetcher: createOkFetcher(),
+      runtimeFactory: () => mockRuntime.runtime,
+      micCaptureFactory: () => mockMic.mic,
+    });
+
+    await scribe.start();
+    await scribe.destroy();
+
+    expect(mockMic.mic.stop).toHaveBeenCalledTimes(1);
+    expect(mockRuntime.runtime.dispose).toHaveBeenCalledTimes(1);
+
+    await expect(scribe.load()).rejects.toBeInstanceOf(ScribeError);
+    await expect(scribe.start()).rejects.toMatchObject({ code: "INVALID_STATE" });
+    await expect(scribe.stop()).rejects.toMatchObject({ code: "INVALID_STATE" });
+    await expect(scribe.transcribe(new Float32Array([0]))).rejects.toMatchObject({
+      code: "INVALID_STATE",
+    });
+  });
+});
