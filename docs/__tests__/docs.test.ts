@@ -224,3 +224,29 @@ describe("Framework Guides (Vue, React, Svelte)", () => {
     });
   }
 });
+
+describe("GitHub Pages deployment workflow", () => {
+  it("should define triggers, Pages permissions, build steps, artifact path, and PR deploy gating in .github/workflows/docs.yml", () => {
+    const workflowPath = resolve(REPO_ROOT, ".github/workflows/docs.yml");
+    expect(existsSync(workflowPath)).toBe(true);
+    const yaml = readFileSync(workflowPath, "utf8");
+
+    expect(yaml).toContain("push:");
+    expect(yaml).toContain("branches: [main]");
+    expect(yaml).toContain("pull_request:");
+    expect(yaml).toContain("workflow_dispatch:");
+    expect(yaml).toContain("contents: read");
+    expect(yaml).toContain("pages: write");
+    expect(yaml).toContain("id-token: write");
+    expect(yaml).toContain("group: pages");
+    expect(yaml).toContain("cancel-in-progress: false");
+    expect(yaml).toContain("npm ci");
+    expect(yaml).toContain("npm run build");
+    expect(yaml).toContain("npm run docs:build");
+    expect(yaml).toContain("actions/configure-pages@v5");
+    expect(yaml).toContain("actions/upload-pages-artifact@v3");
+    expect(yaml).toContain("path: docs/.vitepress/dist");
+    expect(yaml).toContain("actions/deploy-pages@v4");
+    expect(yaml).toContain("github.event_name != 'pull_request'");
+  });
+});
