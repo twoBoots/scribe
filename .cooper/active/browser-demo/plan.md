@@ -37,14 +37,14 @@
   - [x] Sub-task: Create Phase 2 checkpoint commit, attach Git Note, and push (`git push origin browser-demo`)
 
 ## Phase 3: Static Build Pipeline & Documentation
-- [~] Task: Static Bundle Build & Tooling Integration
-  - [ ] Sub-task: Write failing verification test or build check asserting `demo/dist/` emits `index.html`, `styles.css`, and compiled JS with relative asset paths (Red)
-  - [ ] Sub-task: Add `build:demo` script (using `tsdown` + static asset copy) and include `demo/src` in `tsconfig.json`, `vitest.config.ts`, `oxlint`, and `oxfmt` scripts (Green)
-  - [ ] Sub-task: Refactor build config, run full coverage check (`npm run test:coverage`), and verify `demo/dist/` is gitignored cleanly (Refactor)
-- [ ] Task: Playground Documentation (`demo/README.md`)
-  - [ ] Sub-task: Write `demo/README.md` covering local preview, live vs. offline mock mode, configuring TinyASR URLs, and embedding `demo/dist/` inside the GitHub Pages VitePress docs site (strictly in `speak-like-me` voice)
-  - [ ] Sub-task: Verify links, zero em-dashes, and Australian English spelling
-- [ ] Task: Phase 3 Verification & Checkpoint
-  - [ ] Sub-task: Sync workflow and specs (`git fetch origin main`)
-  - [ ] Sub-task: Run `CI=true npm run test:coverage && npm run typecheck && npm run lint && npm run format:check && npm run build && npm run build:demo`
-  - [ ] Sub-task: Create Phase 3 checkpoint commit, attach Git Note, and push (`git push origin browser-demo`)
+- [x] Task: Static Bundle Build & Tooling Integration (727dd38)
+  - [x] Sub-task: Write failing verification test or build check asserting `demo/dist/` emits `index.html`, `styles.css`, and compiled JS with relative asset paths (Red)
+  - [x] Sub-task: Add `build:demo` script (using `tsdown` + static asset copy) and include `demo/src` in `tsconfig.json`, `vitest.config.ts`, `oxlint`, and `oxfmt` scripts (Green)
+  - [x] Sub-task: Refactor build config, run full coverage check (`npm run test:coverage`), and verify `demo/dist/` is gitignored cleanly (Refactor)
+- [x] Task: Playground Documentation (`demo/README.md`) (831728c)
+  - [x] Sub-task: Write `demo/README.md` covering local preview, live vs. offline mock mode, configuring TinyASR URLs, and embedding `demo/dist/` inside the GitHub Pages VitePress docs site (strictly in `speak-like-me` voice)
+  - [x] Sub-task: Verify links, zero em-dashes, and Australian English spelling
+- [x] Task: Phase 3 Verification & Checkpoint [checkpoint: e5c9df2]
+  - [x] Sub-task: Sync workflow and specs (`git fetch origin main`)
+  - [x] Sub-task: Run `CI=true npm run test:coverage && npm run typecheck && npm run lint && npm run format:check && npm run build && npm run build:demo`
+  - [x] Sub-task: Create Phase 3 checkpoint commit, attach Git Note, and push (`git push origin browser-demo`)
