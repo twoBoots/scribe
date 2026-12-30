@@ -23,21 +23,21 @@
   - [x] Sub-task: Create Phase 1 checkpoint commit, attach Git Note, and push (`git push origin browser-demo`)
 
 ## Phase 2: Playground Controller & DOM View
-- [~] Task: Playground State Controller (`demo/src/controller.ts`)
-  - [ ] Sub-task: Write failing unit tests in `demo/src/controller.test.ts` covering load + progress/cache state, live recording toggle, file upload transcription, config updates with clean `destroy()`, reset, clear cache, and error banners (Red)
-  - [ ] Sub-task: Implement `demo/src/controller.ts` wrapping `createScribe` (Green)
-  - [ ] Sub-task: Refactor and verify >80% coverage (Refactor)
-- [ ] Task: Thin DOM View & Static Shell (`demo/src/view.ts`, `demo/src/main.ts`, `demo/index.html`, `demo/styles.css`)
-  - [ ] Sub-task: Write failing unit tests in `demo/src/view.test.ts` verifying DOM rendering of progress bar, cache hit/miss badge, recording toggle state, partial/final transcripts, file upload binding, reset/clear buttons, and error banners via a lightweight DOM harness (Red)
-  - [ ] Sub-task: Implement `demo/src/view.ts`, `demo/src/main.ts`, `demo/index.html`, and `demo/styles.css` with relative asset paths and `speak-like-me` UI copy (Green)
-  - [ ] Sub-task: Refactor and verify >80% coverage (Refactor)
-- [ ] Task: Phase 2 Verification & Checkpoint
-  - [ ] Sub-task: Sync workflow and specs (`git fetch origin main`)
-  - [ ] Sub-task: Run `CI=true npm test`, `npm run typecheck`, and `npm run lint`
-  - [ ] Sub-task: Create Phase 2 checkpoint commit, attach Git Note, and push (`git push origin browser-demo`)
+- [x] Task: Playground State Controller (`demo/src/controller.ts`) (04d5b86)
+  - [x] Sub-task: Write failing unit tests in `demo/src/controller.test.ts` covering load + progress/cache state, live recording toggle, file upload transcription, config updates with clean `destroy()`, reset, clear cache, and error banners (Red)
+  - [x] Sub-task: Implement `demo/src/controller.ts` wrapping `createScribe` (Green)
+  - [x] Sub-task: Refactor and verify >80% coverage (Refactor)
+- [x] Task: Thin DOM View & Static Shell (`demo/src/view.ts`, `demo/src/main.ts`, `demo/index.html`, `demo/styles.css`) (193ac7b)
+  - [x] Sub-task: Write failing unit tests in `demo/src/view.test.ts` verifying DOM rendering of progress bar, cache hit/miss badge, recording toggle state, partial/final transcripts, file upload binding, reset/clear buttons, and error banners via a lightweight DOM harness (Red)
+  - [x] Sub-task: Implement `demo/src/view.ts`, `demo/src/main.ts`, `demo/index.html`, and `demo/styles.css` with relative asset paths and `speak-like-me` UI copy (Green)
+  - [x] Sub-task: Refactor and verify >80% coverage (Refactor)
+- [x] Task: Phase 2 Verification & Checkpoint [checkpoint: bcd88d6]
+  - [x] Sub-task: Sync workflow and specs (`git fetch origin main`)
+  - [x] Sub-task: Run `CI=true npm test`, `npm run typecheck`, and `npm run lint`
+  - [x] Sub-task: Create Phase 2 checkpoint commit, attach Git Note, and push (`git push origin browser-demo`)
 
 ## Phase 3: Static Build Pipeline & Documentation
-- [ ] Task: Static Bundle Build & Tooling Integration
+- [~] Task: Static Bundle Build & Tooling Integration
   - [ ] Sub-task: Write failing verification test or build check asserting `demo/dist/` emits `index.html`, `styles.css`, and compiled JS with relative asset paths (Red)
   - [ ] Sub-task: Add `build:demo` script (using `tsdown` + static asset copy) and include `demo/src` in `tsconfig.json`, `vitest.config.ts`, `oxlint`, and `oxfmt` scripts (Green)
   - [ ] Sub-task: Refactor build config, run full coverage check (`npm run test:coverage`), and verify `demo/dist/` is gitignored cleanly (Refactor)
