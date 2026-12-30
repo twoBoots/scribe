@@ -66,6 +66,7 @@ export function createDemoController(deps: DemoControllerDeps = {}): DemoControl
   let selectedFileName: string | null = null;
   let scribe: ScribeController;
   let unsubscribeScribe: (() => void) | null = null;
+  let generation = 0;
   let destroyed = false;
 
   const getState = (): DemoState => ({
@@ -86,13 +87,16 @@ export function createDemoController(deps: DemoControllerDeps = {}): DemoControl
     }
   };
 
-  const buildScribeInstance = (nextConfig: DemoConfig): ScribeController => {
+  const buildScribeInstance = (nextConfig: DemoConfig, token: number): ScribeController => {
     const urls = {
       wasmUrl: nextConfig.wasmUrl.trim(),
       modelUrl: nextConfig.modelUrl.trim(),
     };
 
     const onNetworkFetch = (asset: "wasm" | "model"): void => {
+      if (destroyed || token !== generation) {
+        return;
+      }
       if (cacheState[asset] !== "unavailable") {
         cacheState = { ...cacheState, [asset]: "miss" };
         emit();
@@ -128,6 +132,9 @@ export function createDemoController(deps: DemoControllerDeps = {}): DemoControl
 
     const instance = createScribeFn(options);
     unsubscribeScribe = instance.subscribe((scribeState) => {
+      if (destroyed || token !== generation) {
+        return;
+      }
       if (scribeState.error) {
         banner = formatScribeError(scribeState.error);
       }
@@ -136,7 +143,21 @@ export function createDemoController(deps: DemoControllerDeps = {}): DemoControl
     return instance;
   };
 
-  scribe = buildScribeInstance(config);
+  scribe = buildScribeInstance(config, generation);
+
+  const recreateScribe = async (token: number): Promise<boolean> => {
+    const previous = scribe;
+    unsubscribeScribe?.();
+    unsubscribeScribe = null;
+    await previous.destroy();
+
+    if (destroyed || token !== generation) {
+      return false;
+    }
+
+    scribe = buildScribeInstance(config, token);
+    return true;
+  };
 
   const ensureValidConfig = (): boolean => {
     const validationError = validateDemoConfig(config);
@@ -152,11 +173,11 @@ export function createDemoController(deps: DemoControllerDeps = {}): DemoControl
     return true;
   };
 
-  const probeCacheBeforeLoad = async (): Promise<void> => {
+  const probeCacheBeforeLoad = async (token: number): Promise<boolean> => {
     if (scribe.getState().isReady) {
-      return;
+      return true;
     }
-    cacheState = await inspectCacheStatus(
+    const nextCache = await inspectCacheStatus(
       { wasmUrl: config.wasmUrl.trim(), modelUrl: config.modelUrl.trim() },
       {
         cacheEnabled: config.cacheEnabled,
@@ -164,54 +185,63 @@ export function createDemoController(deps: DemoControllerDeps = {}): DemoControl
         cacheStorage: deps.cacheStorage,
       },
     );
+    if (destroyed || token !== generation) {
+      return false;
+    }
+    cacheState = nextCache;
     emit();
+    return true;
   };
 
-  const handleActionError = (error: unknown): void => {
+  const handleActionError = (error: unknown, token: number): void => {
+    if (destroyed || token !== generation) {
+      return;
+    }
     banner = formatScribeError(error);
     emit();
   };
 
   const updateConfig = async (patch: Partial<DemoConfig>): Promise<void> => {
-    const nextConfig: DemoConfig = { ...config, ...patch };
-    config = nextConfig;
+    generation += 1;
+    const token = generation;
+    config = { ...config, ...patch };
     cacheState = createInitialCacheState();
     banner = null;
 
-    unsubscribeScribe?.();
-    unsubscribeScribe = null;
-    await scribe.destroy();
-
-    if (destroyed) {
-      return;
+    const rebuilt = await recreateScribe(token);
+    if (rebuilt) {
+      emit();
     }
-
-    scribe = buildScribeInstance(config);
-    emit();
   };
 
   const load = async (): Promise<void> => {
     if (!ensureValidConfig()) {
       return;
     }
+    const token = generation;
     banner = null;
     emit();
-    await probeCacheBeforeLoad();
+    if (!(await probeCacheBeforeLoad(token))) {
+      return;
+    }
     try {
       await scribe.load();
     } catch (error) {
-      handleActionError(error);
+      handleActionError(error, token);
     }
   };
 
   const toggleRecording = async (): Promise<void> => {
+    const token = generation;
     if (scribe.getState().isListening) {
       try {
         await scribe.stop();
-        banner = null;
-        emit();
+        if (!destroyed && token === generation) {
+          banner = null;
+          emit();
+        }
       } catch (error) {
-        handleActionError(error);
+        handleActionError(error, token);
       }
       return;
     }
@@ -221,11 +251,13 @@ export function createDemoController(deps: DemoControllerDeps = {}): DemoControl
     }
     banner = null;
     emit();
-    await probeCacheBeforeLoad();
+    if (!(await probeCacheBeforeLoad(token))) {
+      return;
+    }
     try {
       await scribe.start();
     } catch (error) {
-      handleActionError(error);
+      handleActionError(error, token);
     }
   };
 
@@ -233,14 +265,17 @@ export function createDemoController(deps: DemoControllerDeps = {}): DemoControl
     if (!ensureValidConfig()) {
       return;
     }
+    const token = generation;
     selectedFileName = fileName ?? null;
     banner = null;
     emit();
-    await probeCacheBeforeLoad();
+    if (!(await probeCacheBeforeLoad(token))) {
+      return;
+    }
     try {
       await scribe.transcribe(file);
     } catch (error) {
-      handleActionError(error);
+      handleActionError(error, token);
     }
   };
 
@@ -252,13 +287,21 @@ export function createDemoController(deps: DemoControllerDeps = {}): DemoControl
   };
 
   const clearCache = async (): Promise<boolean> => {
+    generation += 1;
+    const token = generation;
     const deleted = await clearScribeCache({
       cacheName,
       cacheStorage: deps.cacheStorage,
     });
+    if (destroyed || token !== generation) {
+      return deleted;
+    }
     cacheState = createInitialCacheState();
     banner = null;
-    emit();
+    const rebuilt = await recreateScribe(token);
+    if (rebuilt) {
+      emit();
+    }
     return deleted;
   };
 
@@ -267,6 +310,7 @@ export function createDemoController(deps: DemoControllerDeps = {}): DemoControl
       return;
     }
     destroyed = true;
+    generation += 1;
     unsubscribeScribe?.();
     unsubscribeScribe = null;
     listeners.clear();

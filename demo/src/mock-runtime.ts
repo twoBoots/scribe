@@ -175,6 +175,9 @@ export function createMockScribeHarness(options: MockHarnessOptions = {}): MockS
         if (fault === "permission_denied") {
           throw createPermissionDeniedError(new Error("Simulated microphone permission denied."));
         }
+        if (timerId !== null) {
+          clearInterval(timerId);
+        }
         timerId = setInterval(() => {
           onChunk(new Float32Array(1600));
         }, micIntervalMs);

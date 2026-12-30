@@ -80,6 +80,12 @@ describe("demo controller", () => {
       const cleared = await controller.clearCache();
       expect(cleared).toBe(true);
       expect(controller.getState().cache).toEqual({ wasm: "idle", model: "idle" });
+      expect(controller.getState().scribe.status).toBe("idle");
+
+      // Subsequent load after clearCache must fetch fresh assets (cache miss)
+      await controller.load();
+      expect(controller.getState().scribe.status).toBe("ready");
+      expect(controller.getState().cache).toEqual({ wasm: "miss", model: "miss" });
 
       await controller.destroy();
     } finally {
@@ -241,6 +247,60 @@ describe("demo controller", () => {
 
     await controller.transcribeFile(new Float32Array(10));
     expect(controller.getState().banner?.code).toBe("CONFIG_INVALID");
+
+    await controller.destroy();
+  });
+
+  it("should serialise overlapping updateConfig calls without leaking ScribeController instances", async () => {
+    const destroyResolvers: Array<() => void> = [];
+    let instanceCount = 0;
+
+    const createScribeStub = vi.fn(() => {
+      instanceCount += 1;
+      const id = instanceCount;
+      return {
+        getState: () => ({
+          status: "idle" as const,
+          isReady: false,
+          isListening: false,
+          isLoading: false,
+          progress: null,
+          partialTranscript: "",
+          transcript: "",
+          segments: [],
+          error: null,
+        }),
+        subscribe: () => () => {},
+        load: vi.fn(async () => {}),
+        start: vi.fn(async () => {}),
+        stop: vi.fn(async () => ({ transcript: "", segments: [] })),
+        transcribe: vi.fn(async () => ({ transcript: "", segments: [] })),
+        reset: vi.fn(),
+        destroy: vi.fn(async () => {
+          if (id === 1) {
+            await new Promise<void>((resolve) => {
+              destroyResolvers.push(resolve);
+            });
+          }
+        }),
+      };
+    });
+
+    const controller = createDemoController({
+      createScribeImpl: createScribeStub,
+    });
+
+    const firstUpdate = controller.updateConfig({ language: "fr" });
+    const secondUpdate = controller.updateConfig({ language: "de" });
+
+    for (const resolve of destroyResolvers) {
+      resolve();
+    }
+    await Promise.all([firstUpdate, secondUpdate]);
+
+    // Only the initial instance (1) + the winning secondUpdate instance (2) should be created
+    expect(createScribeStub).toHaveBeenCalledTimes(2);
+    expect(controller.getState().config.language).toBe("de");
 
     await controller.destroy();
   });

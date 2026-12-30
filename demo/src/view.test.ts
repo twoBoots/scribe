@@ -63,6 +63,7 @@ function createFakeDom(): { root: ViewRoot; elements: Record<string, FakeElement
     "cache-model",
     "partial-output",
     "final-output",
+    "segments-output",
     "error-banner",
     "error-title",
     "error-detail",
@@ -124,10 +125,12 @@ describe("demo view", () => {
       expect(elements["record-btn"]?.textContent).toBe("Start recording");
     });
     expect(elements["final-output"]?.textContent).toContain("Testing");
+    expect(elements["segments-output"]?.textContent).toContain("[0.0s - ");
 
     // Reset transcript
     elements["reset-btn"]?.dispatch("click");
     expect(elements["final-output"]?.textContent).toBe("No transcript yet.");
+    expect(elements["segments-output"]?.textContent).toBe("No segments yet.");
 
     dispose();
     await controller.destroy();
@@ -153,6 +156,7 @@ describe("demo view", () => {
     await vi.waitFor(() => {
       expect(elements["final-output"]?.textContent).toContain("Offline mock transcript");
     });
+    expect(elements["segments-output"]?.textContent).toContain("Offline mock transcript");
 
     // Switch to live mode with invalid URL -> error banner visible
     if (elements["mode"] && elements["wasm-url"]) {
@@ -171,11 +175,12 @@ describe("demo view", () => {
     expect(elements["error-title"]?.textContent).toBe("Invalid configuration");
     expect(elements["error-detail"]?.textContent).toContain("WASM URL");
 
-    // Clear cache button resets cache badges and clears banner
+    // Clear cache button resets cache badges and clears banner and error code
     elements["clear-cache-btn"]?.dispatch("click");
     await vi.waitFor(() => {
       expect(elements["error-banner"]?.hidden).toBe(true);
     });
+    expect(elements["error-banner"]?.getAttribute("data-error-code")).toBe("");
     expect(elements["cache-wasm"]?.textContent).toBe("Idle");
 
     dispose();

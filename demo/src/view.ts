@@ -1,3 +1,4 @@
+import type { TranscriptSegment } from "../../src/core/index.js";
 import type { DemoMode } from "./config.js";
 import type { DemoController, DemoState } from "./controller.js";
 import { CACHE_LABELS, STATUS_LABELS, formatProgress, type CacheIndicator } from "./messages.js";
@@ -34,11 +35,34 @@ function query<T>(root: ViewRoot, name: string): T | null {
   return (root.querySelector(`[data-scribe="${name}"]`) as T | null) ?? null;
 }
 
-function formatCacheBadge(indicator: CacheIndicator, cacheEnabled: boolean): string {
-  if (!cacheEnabled && indicator === "miss") {
-    return "Network (uncached)";
+function formatCacheBadge(
+  indicator: CacheIndicator,
+  cacheEnabled: boolean,
+  isReady: boolean,
+): string {
+  if (indicator === "miss") {
+    if (!cacheEnabled) {
+      return "Network (uncached)";
+    }
+    return isReady ? CACHE_LABELS.miss : "Network";
   }
   return CACHE_LABELS[indicator];
+}
+
+function formatSegments(segments: TranscriptSegment[]): string {
+  if (segments.length === 0) {
+    return "No segments yet.";
+  }
+  return segments
+    .map((segment) => {
+      if (segment.startMs !== undefined && segment.endMs !== undefined) {
+        const start = (segment.startMs / 1000).toFixed(1);
+        const end = (segment.endMs / 1000).toFixed(1);
+        return `[${start}s - ${end}s] ${segment.text}`;
+      }
+      return segment.text;
+    })
+    .join("\n");
 }
 
 export function mountDemoView(root: ViewRoot, controller: DemoController): () => void {
@@ -63,6 +87,7 @@ export function mountDemoView(root: ViewRoot, controller: DemoController): () =>
   const cacheModel = query<ViewElement>(root, "cache-model");
   const partialOutput = query<ViewElement>(root, "partial-output");
   const finalOutput = query<ViewElement>(root, "final-output");
+  const segmentsOutput = query<ViewElement>(root, "segments-output");
   const errorBanner = query<ViewElement>(root, "error-banner");
   const errorTitle = query<ViewElement>(root, "error-title");
   const errorDetail = query<ViewElement>(root, "error-detail");
@@ -114,12 +139,12 @@ export function mountDemoView(root: ViewRoot, controller: DemoController): () =>
     }
 
     if (cacheWasm) {
-      cacheWasm.textContent = formatCacheBadge(cache.wasm, config.cacheEnabled);
+      cacheWasm.textContent = formatCacheBadge(cache.wasm, config.cacheEnabled, scribe.isReady);
       cacheWasm.setAttribute("data-cache", cache.wasm);
     }
 
     if (cacheModel) {
-      cacheModel.textContent = formatCacheBadge(cache.model, config.cacheEnabled);
+      cacheModel.textContent = formatCacheBadge(cache.model, config.cacheEnabled, scribe.isReady);
       cacheModel.setAttribute("data-cache", cache.model);
     }
 
@@ -149,11 +174,13 @@ export function mountDemoView(root: ViewRoot, controller: DemoController): () =>
         scribe.transcript.length > 0 ? scribe.transcript : "No transcript yet.";
     }
 
+    if (segmentsOutput) {
+      segmentsOutput.textContent = formatSegments(scribe.segments);
+    }
+
     if (errorBanner) {
       errorBanner.hidden = banner === null;
-      if (banner) {
-        errorBanner.setAttribute("data-error-code", banner.code);
-      }
+      errorBanner.setAttribute("data-error-code", banner ? banner.code : "");
     }
     if (errorTitle) {
       errorTitle.textContent = banner ? banner.title : "";
