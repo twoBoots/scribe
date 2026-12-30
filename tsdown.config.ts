@@ -7,9 +7,10 @@ export default defineConfig({
     'worker/index': 'src/worker/index.ts',
     'vue/index': 'src/vue/index.ts',
     'react/index': 'src/react/index.ts',
+    'svelte/index': 'src/svelte/index.ts',
   },
   deps: {
-    neverBundle: ['vue', 'react'],
+    neverBundle: ['vue', 'react', /^svelte(\/.*)?$/],
   },
   format: ['esm'],
   dts: true,
