@@ -1,0 +1,50 @@
+# Implementation Plan: Browser Demo Playground (`browser-demo`)
+
+## Phase 1: Config, Copy, Cache Detection & Offline Mock Harness
+- [ ] Task: Demo Configuration & URL Validation (`demo/src/config.ts`)
+  - [ ] Sub-task: Write failing unit tests for default Telegram TinyASR URLs, mode toggling, and URL validation in `demo/src/config.test.ts` (Red)
+  - [ ] Sub-task: Implement `demo/src/config.ts` with strict types and validation helpers (Green)
+  - [ ] Sub-task: Refactor and verify >80% coverage (Refactor)
+- [ ] Task: Status Labels & Error Copy Formatting (`demo/src/messages.ts`)
+  - [ ] Sub-task: Write failing unit tests in `demo/src/messages.test.ts` covering all `ScribeErrorCode` variants, status labels, Australian English `-ise` conventions, and zero em-dashes (Red)
+  - [ ] Sub-task: Implement `demo/src/messages.ts` in `speak-like-me` voice (Green)
+  - [ ] Sub-task: Refactor and verify >80% coverage (Refactor)
+- [ ] Task: Cache API Hit/Miss Probe & Tracked Fetcher (`demo/src/cache-status.ts`)
+  - [ ] Sub-task: Write failing unit tests in `demo/src/cache-status.test.ts` for cache hit, cache miss, cache unavailable, and cache clear flows (Red)
+  - [ ] Sub-task: Implement `demo/src/cache-status.ts` reusing `DEFAULT_CACHE_NAME` from `src/core/index.ts` (Green)
+  - [ ] Sub-task: Refactor and verify >80% coverage (Refactor)
+- [ ] Task: Offline Mock Runtime & Mic Capture (`demo/src/mock-runtime.ts`)
+  - [ ] Sub-task: Write failing unit tests in `demo/src/mock-runtime.test.ts` for simulated chunked download progress, partial/final mic streaming, audio file transcription, and fault injection (Red)
+  - [ ] Sub-task: Implement `demo/src/mock-runtime.ts` implementing `TinyAsrRuntime` and `MicCaptureController` (Green)
+  - [ ] Sub-task: Refactor and verify >80% coverage (Refactor)
+- [ ] Task: Phase 1 Verification & Checkpoint
+  - [ ] Sub-task: Sync workflow and specs (`git fetch origin main`)
+  - [ ] Sub-task: Run `CI=true npm test`, `npm run typecheck`, and `npm run lint`
+  - [ ] Sub-task: Create Phase 1 checkpoint commit, attach Git Note, and push (`git push origin browser-demo`)
+
+## Phase 2: Playground Controller & DOM View
+- [ ] Task: Playground State Controller (`demo/src/controller.ts`)
+  - [ ] Sub-task: Write failing unit tests in `demo/src/controller.test.ts` covering load + progress/cache state, live recording toggle, file upload transcription, config updates with clean `destroy()`, reset, clear cache, and error banners (Red)
+  - [ ] Sub-task: Implement `demo/src/controller.ts` wrapping `createScribe` (Green)
+  - [ ] Sub-task: Refactor and verify >80% coverage (Refactor)
+- [ ] Task: Thin DOM View & Static Shell (`demo/src/view.ts`, `demo/src/main.ts`, `demo/index.html`, `demo/styles.css`)
+  - [ ] Sub-task: Write failing unit tests in `demo/src/view.test.ts` verifying DOM rendering of progress bar, cache hit/miss badge, recording toggle state, partial/final transcripts, file upload binding, reset/clear buttons, and error banners via a lightweight DOM harness (Red)
+  - [ ] Sub-task: Implement `demo/src/view.ts`, `demo/src/main.ts`, `demo/index.html`, and `demo/styles.css` with relative asset paths and `speak-like-me` UI copy (Green)
+  - [ ] Sub-task: Refactor and verify >80% coverage (Refactor)
+- [ ] Task: Phase 2 Verification & Checkpoint
+  - [ ] Sub-task: Sync workflow and specs (`git fetch origin main`)
+  - [ ] Sub-task: Run `CI=true npm test`, `npm run typecheck`, and `npm run lint`
+  - [ ] Sub-task: Create Phase 2 checkpoint commit, attach Git Note, and push (`git push origin browser-demo`)
+
+## Phase 3: Static Build Pipeline & Documentation
+- [ ] Task: Static Bundle Build & Tooling Integration
+  - [ ] Sub-task: Write failing verification test or build check asserting `demo/dist/` emits `index.html`, `styles.css`, and compiled JS with relative asset paths (Red)
+  - [ ] Sub-task: Add `build:demo` script (using `tsdown` + static asset copy) and include `demo/src` in `tsconfig.json`, `vitest.config.ts`, `oxlint`, and `oxfmt` scripts (Green)
+  - [ ] Sub-task: Refactor build config, run full coverage check (`npm run test:coverage`), and verify `demo/dist/` is gitignored cleanly (Refactor)
+- [ ] Task: Playground Documentation (`demo/README.md`)
+  - [ ] Sub-task: Write `demo/README.md` covering local preview, live vs. offline mock mode, configuring TinyASR URLs, and embedding `demo/dist/` inside the GitHub Pages VitePress docs site (strictly in `speak-like-me` voice)
+  - [ ] Sub-task: Verify links, zero em-dashes, and Australian English spelling
+- [ ] Task: Phase 3 Verification & Checkpoint
+  - [ ] Sub-task: Sync workflow and specs (`git fetch origin main`)
+  - [ ] Sub-task: Run `CI=true npm run test:coverage && npm run typecheck && npm run lint && npm run format:check && npm run build && npm run build:demo`
+  - [ ] Sub-task: Create Phase 3 checkpoint commit, attach Git Note, and push (`git push origin browser-demo`)
