@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "description": "Browser-first TinyASR speech-to-text utility (useScribe) for Vue, React, and Svelte",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/worker/index.mjs"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.mts",
@@ -12,6 +14,10 @@
     "./core": {
       "types": "./dist/core/index.d.mts",
       "import": "./dist/core/index.mjs"
+    },
+    "./worker": {
+      "types": "./dist/worker/index.d.mts",
+      "import": "./dist/worker/index.mjs"
     },
     "./vue": {
       "types": "./dist/vue/index.d.mts",
