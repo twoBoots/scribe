@@ -2,12 +2,12 @@
 
 ## Phase 1: Package & Tooling Scaffold
 
-- [~] Task: Update Tech Stack & Initialize `@twoBoots/scribe` Package Scaffold
-  - [ ] Sub-task: Document `tsdown` bundler and dev tooling in `.cooper/definition/tech-stack.md`
-  - [ ] Sub-task: Create `package.json`, `tsconfig.json`, `tsdown.config.ts`, and `vitest.config.ts` (enforcing >80% coverage thresholds)
-  - [ ] Sub-task: Configure Oxc (`oxlint`, `oxfmt`) scripts, `.gitignore` (`node_modules/`, `dist/`, `coverage/`), and `.github/workflows/ci.yml`
-  - [ ] Sub-task: Install devDependencies (`npm install`) and verify `CI=true npm test`, `npm run lint`, and `npm run build` run cleanly on a baseline entrypoint
-- [ ] Task: Phase 1 Verification & Checkpoint
+- [x] Task: Update Tech Stack & Initialize `@twoBoots/scribe` Package Scaffold (6e1a389)
+  - [x] Sub-task: Document `tsdown` bundler and dev tooling in `.cooper/definition/tech-stack.md`
+  - [x] Sub-task: Create `package.json`, `tsconfig.json`, `tsdown.config.ts`, and `vitest.config.ts` (enforcing >80% coverage thresholds)
+  - [x] Sub-task: Configure Oxc (`oxlint`, `oxfmt`) scripts, `.gitignore` (`node_modules/`, `dist/`, `coverage/`), and `.github/workflows/ci.yml`
+  - [x] Sub-task: Install devDependencies (`npm install`) and verify `CI=true npm test`, `npm run lint`, and `npm run build` run cleanly on a baseline entrypoint
+- [~] Task: Phase 1 Verification & Checkpoint
 
 ## Phase 2: Errors, Asset Loader & Audio Pipeline
 
