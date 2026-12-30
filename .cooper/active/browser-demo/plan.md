@@ -9,21 +9,21 @@
   - [x] Sub-task: Write failing unit tests in `demo/src/messages.test.ts` covering all `ScribeErrorCode` variants, status labels, Australian English `-ise` conventions, and zero em-dashes (Red)
   - [x] Sub-task: Implement `demo/src/messages.ts` in `speak-like-me` voice (Green)
   - [x] Sub-task: Refactor and verify >80% coverage (Refactor)
-- [~] Task: Cache API Hit/Miss Probe & Tracked Fetcher (`demo/src/cache-status.ts`)
-  - [ ] Sub-task: Write failing unit tests in `demo/src/cache-status.test.ts` for cache hit, cache miss, cache unavailable, and cache clear flows (Red)
-  - [ ] Sub-task: Implement `demo/src/cache-status.ts` reusing `DEFAULT_CACHE_NAME` from `src/core/index.ts` (Green)
-  - [ ] Sub-task: Refactor and verify >80% coverage (Refactor)
-- [ ] Task: Offline Mock Runtime & Mic Capture (`demo/src/mock-runtime.ts`)
-  - [ ] Sub-task: Write failing unit tests in `demo/src/mock-runtime.test.ts` for simulated chunked download progress, partial/final mic streaming, audio file transcription, and fault injection (Red)
-  - [ ] Sub-task: Implement `demo/src/mock-runtime.ts` implementing `TinyAsrRuntime` and `MicCaptureController` (Green)
-  - [ ] Sub-task: Refactor and verify >80% coverage (Refactor)
-- [ ] Task: Phase 1 Verification & Checkpoint
-  - [ ] Sub-task: Sync workflow and specs (`git fetch origin main`)
-  - [ ] Sub-task: Run `CI=true npm test`, `npm run typecheck`, and `npm run lint`
-  - [ ] Sub-task: Create Phase 1 checkpoint commit, attach Git Note, and push (`git push origin browser-demo`)
+- [x] Task: Cache API Hit/Miss Probe & Tracked Fetcher (`demo/src/cache-status.ts`) (b6d4e06)
+  - [x] Sub-task: Write failing unit tests in `demo/src/cache-status.test.ts` for cache hit, cache miss, cache unavailable, and cache clear flows (Red)
+  - [x] Sub-task: Implement `demo/src/cache-status.ts` reusing `DEFAULT_CACHE_NAME` from `src/core/index.ts` (Green)
+  - [x] Sub-task: Refactor and verify >80% coverage (Refactor)
+- [x] Task: Offline Mock Runtime & Mic Capture (`demo/src/mock-runtime.ts`) (0228422)
+  - [x] Sub-task: Write failing unit tests in `demo/src/mock-runtime.test.ts` for simulated chunked download progress, partial/final mic streaming, audio file transcription, and fault injection (Red)
+  - [x] Sub-task: Implement `demo/src/mock-runtime.ts` implementing `TinyAsrRuntime` and `MicCaptureController` (Green)
+  - [x] Sub-task: Refactor and verify >80% coverage (Refactor)
+- [x] Task: Phase 1 Verification & Checkpoint [checkpoint: 2dc796b]
+  - [x] Sub-task: Sync workflow and specs (`git fetch origin main`)
+  - [x] Sub-task: Run `CI=true npm test`, `npm run typecheck`, and `npm run lint`
+  - [x] Sub-task: Create Phase 1 checkpoint commit, attach Git Note, and push (`git push origin browser-demo`)
 
 ## Phase 2: Playground Controller & DOM View
-- [ ] Task: Playground State Controller (`demo/src/controller.ts`)
+- [~] Task: Playground State Controller (`demo/src/controller.ts`)
   - [ ] Sub-task: Write failing unit tests in `demo/src/controller.test.ts` covering load + progress/cache state, live recording toggle, file upload transcription, config updates with clean `destroy()`, reset, clear cache, and error banners (Red)
   - [ ] Sub-task: Implement `demo/src/controller.ts` wrapping `createScribe` (Green)
   - [ ] Sub-task: Refactor and verify >80% coverage (Refactor)
