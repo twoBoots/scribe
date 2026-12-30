@@ -20,9 +20,9 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint src",
-    "format": "oxfmt --write src",
-    "format:check": "oxfmt --check src",
+    "lint": "oxlint src demo/src",
+    "format": "oxfmt --write src demo/src",
+    "format:check": "oxfmt --check src demo/src",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"
   },
