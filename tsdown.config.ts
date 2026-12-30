@@ -6,7 +6,9 @@ export default defineConfig({
     'core/index': 'src/core/index.ts',
     'vue/index': 'src/vue/index.ts',
   },
-  external: ['vue'],
+  deps: {
+    neverBundle: ['vue'],
+  },
   format: ['esm'],
   dts: true,
   clean: true,
