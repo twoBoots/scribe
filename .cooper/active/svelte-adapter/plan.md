@@ -5,10 +5,10 @@
   - [x] Sub-task: Add `svelte` (`^4.0.0 || ^5.0.0`) to `peerDependencies` with `peerDependenciesMeta.svelte.optional = true`, add `svelte` to `devDependencies`, and install lockfile updates
   - [x] Sub-task: Add `./svelte` subpath export to `package.json` (`./dist/svelte/index.d.mts` and `./dist/svelte/index.mjs`)
   - [x] Sub-task: Add `svelte/index` entrypoint and externalize `svelte` / `svelte/*` in `tsdown.config.ts`
-- [~] Task: Phase 1 Verification & Checkpoint
-  - [ ] Sub-task: Run `git fetch origin main` and verify workflow/spec sync
-  - [ ] Sub-task: Verify existing test suite (`CI=true npm test`) and typecheck (`npm run typecheck`) remain green
-  - [ ] Sub-task: Record Phase 1 checkpoint commit, Git Note, and push to `origin/svelte-adapter`
+- [x] Task: Phase 1 Verification & Checkpoint [checkpoint: a526c2b]
+  - [x] Sub-task: Run `git fetch origin main` and verify workflow/spec sync
+  - [x] Sub-task: Verify existing test suite (`CI=true npm test`) and typecheck (`npm run typecheck`) remain green
+  - [x] Sub-task: Record Phase 1 checkpoint commit, Git Note, and push to `origin/svelte-adapter`
 
 ## Phase 2: `useScribe` Store Implementation & Component Lifecycle
 - [ ] Task: Implement `useScribe` Svelte `Readable<ScribeState>` store and lifecycle delegation
