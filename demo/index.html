@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Scribe Browser Playground</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="playground">
+      <header class="header">
+        <div>
+          <h1>Scribe Playground</h1>
+          <p class="subtitle">
+            Test browser-side TinyASR asset loading, caching, live microphone streaming, and audio
+            file transcription.
+          </p>
+        </div>
+        <span class="badge" data-scribe="status-badge" data-status="idle">Idle</span>
+      </header>
+
+      <section class="banner" role="alert" data-scribe="error-banner" hidden>
+        <strong data-scribe="error-title"></strong>
+        <p data-scribe="error-detail"></p>
+      </section>
+
+      <section class="card" aria-labelledby="config-heading">
+        <h2 id="config-heading">Asset Configuration</h2>
+        <div class="grid">
+          <label class="field">
+            <span>Runtime mode</span>
+            <select data-scribe="mode">
+              <option value="live">Live (TinyASR Worker)</option>
+              <option value="mock">Offline mock (no network or mic)</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Language</span>
+            <input type="text" data-scribe="language" placeholder="en" />
+          </label>
+
+          <label class="field field-wide">
+            <span>TinyASR WASM URL</span>
+            <input type="url" data-scribe="wasm-url" autocomplete="off" />
+          </label>
+
+          <label class="field field-wide">
+            <span>Model pack URL (.tzf.gz)</span>
+            <input type="url" data-scribe="model-url" autocomplete="off" />
+          </label>
+
+          <label class="field field-wide">
+            <span>Worker URL (optional)</span>
+            <input
+              type="url"
+              data-scribe="worker-url"
+              placeholder="Leave blank for default worker"
+              autocomplete="off"
+            />
+          </label>
+
+          <label class="checkbox-field field-wide">
+            <input type="checkbox" data-scribe="cache-enabled" checked />
+            <span>Cache assets in browser Cache API</span>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn secondary" data-scribe="apply-config">
+            Apply configuration
+          </button>
+          <button type="button" class="btn primary" data-scribe="load-btn">Load assets</button>
+          <button type="button" class="btn secondary" data-scribe="clear-cache-btn">
+            Clear cache
+          </button>
+        </div>
+
+        <div class="progress-panel">
+          <div class="progress-header">
+            <span data-scribe="progress-text">Idle</span>
+            <div class="cache-badges">
+              <span>WASM: <strong data-scribe="cache-wasm" data-cache="idle">Idle</strong></span>
+              <span>Model: <strong data-scribe="cache-model" data-cache="idle">Idle</strong></span>
+            </div>
+          </div>
+          <progress value="0" max="100" data-scribe="progress-bar"></progress>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="controls-heading">
+        <h2 id="controls-heading">Transcription</h2>
+        <div class="actions">
+          <button
+            type="button"
+            class="btn primary"
+            data-scribe="record-btn"
+            aria-pressed="false"
+          >
+            Start recording
+          </button>
+          <button type="button" class="btn secondary" data-scribe="reset-btn">
+            Reset transcript
+          </button>
+        </div>
+
+        <div class="file-row">
+          <label class="field field-wide">
+            <span>Audio file upload</span>
+            <input type="file" accept="audio/*" data-scribe="file-input" />
+          </label>
+          <button type="button" class="btn secondary" data-scribe="transcribe-btn">
+            Transcribe file
+          </button>
+        </div>
+
+        <div class="transcript-grid">
+          <div class="transcript-box">
+            <h3>Live partial</h3>
+            <p aria-live="polite" data-scribe="partial-output">No live partial transcript yet.</p>
+          </div>
+          <div class="transcript-box">
+            <h3>Final transcript</h3>
+            <p aria-live="polite" data-scribe="final-output">No transcript yet.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
