@@ -11,7 +11,7 @@
   - [x] Sub-task: Record Phase 1 checkpoint commit, Git Note, and push to `origin/svelte-adapter`
 
 ## Phase 2: `useScribe` Store Implementation & Component Lifecycle
-- [ ] Task: Implement `useScribe` Svelte `Readable<ScribeState>` store and lifecycle delegation
+- [~] Task: Implement `useScribe` Svelte `Readable<ScribeState>` store and lifecycle delegation
   - [ ] Sub-task: Write failing unit tests in `src/svelte/use-scribe.test.ts` covering `Readable<ScribeState>` immediate emission, state update propagation, multiple subscribers, unsubscription, and bound/destructured lifecycle methods (`load`, `start`, `stop`, `transcribe`, `reset`, `destroy`) (Red)
   - [ ] Sub-task: Implement `useScribe`, `UseScribeOptions`, and `SvelteScribeStore` in `src/svelte/use-scribe.ts` (Green)
   - [ ] Sub-task: Refactor types and delegation for strict TypeScript compliance and clarity (Refactor)
