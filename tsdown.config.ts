@@ -6,7 +6,9 @@ export default defineConfig({
     'core/index': 'src/core/index.ts',
     'react/index': 'src/react/index.ts',
   },
-  external: ['react'],
+  deps: {
+    neverBundle: ['react'],
+  },
   format: ['esm'],
   dts: true,
   clean: true,
