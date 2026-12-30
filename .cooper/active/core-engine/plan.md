@@ -1,0 +1,38 @@
+# Implementation Plan: Core Browser Engine & Package Scaffold (`core-engine`)
+
+## Phase 1: Package & Tooling Scaffold
+
+- [ ] Task: Update Tech Stack & Initialize `@twoBoots/scribe` Package Scaffold
+  - [ ] Sub-task: Document `tsdown` bundler and dev tooling in `.cooper/definition/tech-stack.md`
+  - [ ] Sub-task: Create `package.json`, `tsconfig.json`, `tsdown.config.ts`, and `vitest.config.ts` (enforcing >80% coverage thresholds)
+  - [ ] Sub-task: Configure Oxc (`oxlint`, `oxfmt`) scripts, `.gitignore` (`node_modules/`, `dist/`, `coverage/`), and `.github/workflows/ci.yml`
+  - [ ] Sub-task: Install devDependencies (`npm install`) and verify `CI=true npm test`, `npm run lint`, and `npm run build` run cleanly on a baseline entrypoint
+- [ ] Task: Phase 1 Verification & Checkpoint
+
+## Phase 2: Errors, Asset Loader & Audio Pipeline
+
+- [ ] Task: Core Types & `ScribeError` (`src/core/types.ts`, `src/core/errors.ts`)
+  - [ ] Sub-task: Write unit tests for `ScribeError` codes, messages, and cause preservation (Red)
+  - [ ] Sub-task: Implement `types.ts` and `errors.ts` (Green)
+  - [ ] Sub-task: Refactor & verify strict types and coverage >80% (Refactor)
+- [ ] Task: Cache API Asset Loader with Progress & Fallback (`src/core/asset-loader.ts`)
+  - [ ] Sub-task: Write unit tests for Cache API hit/miss, streaming progress updates, Cache API fallback to uncached `fetch`, HTTP/network failure (`ASSET_LOAD_FAILED`), and `AbortSignal` cancellation (Red)
+  - [ ] Sub-task: Implement `loadAsset` and `loadScribeAssets` (Green)
+  - [ ] Sub-task: Refactor & verify coverage >80% (Refactor)
+- [ ] Task: 16 kHz Mono PCM Resampler, Audio Decoder & Mic Capture (`src/core/audio.ts`)
+  - [ ] Sub-task: Write unit tests for `mixToMono`, `resampleTo16kMono`, `decodeAudioTo16kMono` (`Blob`, `ArrayBuffer`, `Float32Array`), and `MicCapture` lifecycle/permission denial/cleanup (Red)
+  - [ ] Sub-task: Implement `mixToMono`, `resampleTo16kMono`, `decodeAudioTo16kMono`, and `MicCapture` (Green)
+  - [ ] Sub-task: Refactor & verify coverage >80% (Refactor)
+- [ ] Task: Phase 2 Verification & Checkpoint
+
+## Phase 3: Worker Runtime Bridge, Scribe Controller & Public Exports
+
+- [ ] Task: Web Worker Runtime Bridge (`src/core/worker-runtime.ts`)
+  - [ ] Sub-task: Write unit tests for typed postMessage protocol (`init`, `start`, `push`, `stop`, `transcribe`, `dispose`), transferable buffers, partial/final/error events, and `UNSUPPORTED_ENVIRONMENT` in non-browser contexts (Red)
+  - [ ] Sub-task: Implement `WorkerTinyAsrRuntime` (Green)
+  - [ ] Sub-task: Refactor & verify coverage >80% (Refactor)
+- [ ] Task: `createScribe` Controller & Public Entrypoints (`src/core/scribe.ts`, `src/core/index.ts`, `src/index.ts`)
+  - [ ] Sub-task: Write unit tests covering `load()` idempotency & concurrency deduplication, `start()`/`stop()` streaming & auto-load, `transcribe()` buffer/file flow, `subscribe()` notifications, `reset()`, and `destroy()` guards (Red)
+  - [ ] Sub-task: Implement `createScribe` and wire multi-entry exports (`src/core/index.ts`, `src/index.ts`) (Green)
+  - [ ] Sub-task: Refactor, verify full build (`npm run build`), `oxlint`, `oxfmt`, and >80% coverage across all modules (Refactor)
+- [ ] Task: Phase 3 Verification & Checkpoint
