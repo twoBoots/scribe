@@ -1,10 +1,10 @@
 # Implementation Plan: VitePress Documentation Site (`docs-site`)
 
 ## Phase 1: Tech Stack, Tooling & Validation Harness
-- [~] Task: Document VitePress in Tech Stack & Configure Scripts
-  - [ ] Sub-task: Update `.cooper/definition/tech-stack.md` to document VitePress under Documentation & Static Site Generation
-  - [ ] Sub-task: Install `vitepress` as a `devDependency`, add `docs:dev`, `docs:build`, and `docs:preview` to `package.json`, and ignore `docs/.vitepress/cache/` and `docs/.vitepress/dist/` in `.gitignore`
-- [ ] Task: Automated Docs Validation Suite (TDD)
+- [x] Task: Document VitePress in Tech Stack & Configure Scripts (585b40b)
+  - [x] Sub-task: Update `.cooper/definition/tech-stack.md` to document VitePress under Documentation & Static Site Generation
+  - [x] Sub-task: Install `vitepress` as a `devDependency`, add `docs:dev`, `docs:build`, and `docs:preview` to `package.json`, and ignore `docs/.vitepress/cache/` and `docs/.vitepress/dist/` in `.gitignore`
+- [~] Task: Automated Docs Validation Suite (TDD)
   - [ ] Sub-task: Write failing Vitest tests verifying required docs pages, `package.json` docs scripts, zero em-dashes, zero kill-list marketing phrases, Australian English prose rules, and internal Markdown link integrity (Red)
   - [ ] Sub-task: Scaffold `docs/.vitepress/config.ts` with `base: "/scribe/"`, `ignoreDeadLinks: false`, top nav, and sidebar structure (Green)
   - [ ] Sub-task: Refactor validation helpers and verify `vitest` discovers and executes docs tests cleanly (Refactor)
