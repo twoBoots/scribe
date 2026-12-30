@@ -12,11 +12,11 @@
   - [x] Sub-task: Sync `origin/main`, run `CI=true npm test`, `npm run lint`, and `npm run typecheck`, commit checkpoint with Git Note, and push branch
 
 ## Phase 2: Core & Framework Documentation Pages
-- [~] Task: Landing, Getting Started & Core API Pages
-  - [ ] Sub-task: Write/expand tests asserting required headings and TypeScript examples in `docs/index.md`, `docs/guide/getting-started.md`, and `docs/api/core.md` (Red)
-  - [ ] Sub-task: Author `docs/index.md`, `docs/guide/getting-started.md`, and `docs/api/core.md` in strict `speak-like-me` voice (Green)
-  - [ ] Sub-task: Review prose against `speak-like-me` rules and verify all `createScribe` signatures match `src/core/types.ts` (Refactor)
-- [ ] Task: TinyASR Assets & Caching Guide and Error Reference
+- [x] Task: Landing, Getting Started & Core API Pages (d57b7d5)
+  - [x] Sub-task: Write/expand tests asserting required headings and TypeScript examples in `docs/index.md`, `docs/guide/getting-started.md`, and `docs/api/core.md` (Red)
+  - [x] Sub-task: Author `docs/index.md`, `docs/guide/getting-started.md`, and `docs/api/core.md` in strict `speak-like-me` voice (Green)
+  - [x] Sub-task: Review prose against `speak-like-me` rules and verify all `createScribe` signatures match `src/core/types.ts` (Refactor)
+- [~] Task: TinyASR Assets & Caching Guide and Error Reference
   - [ ] Sub-task: Write/expand tests asserting coverage of all 6 `ScribeErrorCode` values and asset/caching options (`wasmUrl`, `modelUrl`, `vadUrl`, `workerUrl`, `cache`, `cacheName`) (Red)
   - [ ] Sub-task: Author `docs/guide/assets-and-caching.md` and `docs/reference/errors.md` in strict `speak-like-me` voice (Green)
   - [ ] Sub-task: Verify zero em-dashes, Australian English spelling, and accurate recovery steps (Refactor)
