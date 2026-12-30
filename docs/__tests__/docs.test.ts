@@ -158,3 +158,45 @@ describe("Landing, Getting Started, and Core API pages", () => {
     expect(content).toContain("```ts");
   });
 });
+
+describe("TinyASR Assets & Caching guide and Error reference", () => {
+  it("should document asset URLs, CORS/COOP/COEP, Cache API options, fallback, and progress in docs/guide/assets-and-caching.md", () => {
+    expect(existsSync(resolve(DOCS_DIR, "guide/assets-and-caching.md"))).toBe(true);
+    const content = readDocFile("guide/assets-and-caching.md");
+    const requiredTokens = [
+      "wasmUrl",
+      "modelUrl",
+      "vadUrl",
+      "workerUrl",
+      "cache",
+      "cacheName",
+      "scribe-tinyasr-v1",
+      "CORS",
+      "Cross-Origin-Opener-Policy",
+      "Cross-Origin-Embedder-Policy",
+      "Content-Length",
+      "DownloadProgress",
+    ];
+    for (const token of requiredTokens) {
+      expect(content, `Expected assets-and-caching.md to mention ${token}`).toContain(token);
+    }
+  });
+
+  it("should document ScribeError, isScribeError, and all 6 ScribeErrorCode values in docs/reference/errors.md", () => {
+    expect(existsSync(resolve(DOCS_DIR, "reference/errors.md"))).toBe(true);
+    const content = readDocFile("reference/errors.md");
+    const requiredErrorTokens = [
+      "ScribeError",
+      "isScribeError",
+      "UNSUPPORTED_ENVIRONMENT",
+      "PERMISSION_DENIED",
+      "ASSET_LOAD_FAILED",
+      "ENGINE_INIT_FAILED",
+      "TRANSCRIPTION_FAILED",
+      "INVALID_STATE",
+    ];
+    for (const token of requiredErrorTokens) {
+      expect(content, `Expected reference/errors.md to document ${token}`).toContain(token);
+    }
+  });
+});
