@@ -6,7 +6,9 @@ export default defineConfig({
     'core/index': 'src/core/index.ts',
     'svelte/index': 'src/svelte/index.ts',
   },
-  external: [/^svelte(\/.*)?$/],
+  deps: {
+    neverBundle: [/^svelte(\/.*)?$/],
+  },
   format: ['esm'],
   dts: true,
   clean: true,
