@@ -19,4 +19,5 @@
 
 ## Build & CI/CD
 - **Package Manager**: npm
+- **Bundler**: tsdown (Rolldown/Oxc-powered multi-entry ESM + `.d.ts`)
 - **CI System**: GitHub Actions
