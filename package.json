@@ -12,11 +12,23 @@
     "./core": {
       "types": "./dist/core/index.d.mts",
       "import": "./dist/core/index.mjs"
+    },
+    "./svelte": {
+      "types": "./dist/svelte/index.d.mts",
+      "import": "./dist/svelte/index.mjs"
     }
   },
   "files": [
     "dist"
   ],
+  "peerDependencies": {
+    "svelte": "^4.0.0 || ^5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "svelte": {
+      "optional": true
+    }
+  },
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
@@ -30,6 +42,7 @@
     "@vitest/coverage-v8": "^3.2.4",
     "oxfmt": "^0.85.0",
     "oxlint": "^1.0.0",
+    "svelte": "^5.0.0",
     "tsdown": "^0.23.13",
     "typescript": "^5.8.3",
     "vitest": "^3.2.4"
