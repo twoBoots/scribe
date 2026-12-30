@@ -1,3 +1,4 @@
+import { derived, fromStore, get } from "svelte/store";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
   MicCaptureController,
@@ -140,6 +141,86 @@ describe("useScribe", () => {
 
       unsubSecond();
     });
+
+    it("should receive synchronous transitions triggered during initial subscribe emission", async () => {
+      const { runtime } = createMockRuntime();
+      const scribe = useScribe({
+        wasmUrl: "https://cdn.example.com/tinyasr.wasm",
+        modelUrl: "https://cdn.example.com/en.tzf.gz",
+        cache: false,
+        fetcher: createOkFetcher(),
+        runtimeFactory: () => runtime,
+      });
+
+      const statuses: ScribeState["status"][] = [];
+      let loadPromise: Promise<void> | undefined;
+      const unsubscribe = scribe.subscribe((state) => {
+        statuses.push(state.status);
+        if (state.status === "idle") {
+          loadPromise = scribe.load();
+        }
+      });
+
+      await loadPromise;
+      expect(statuses[0]).toBe("idle");
+      expect(statuses).toContain("loading");
+      expect(statuses.at(-1)).toBe("ready");
+
+      unsubscribe();
+    });
+
+    it("should unsubscribe and not leak listener when initial subscribe callback throws", async () => {
+      const { runtime } = createMockRuntime();
+      const scribe = useScribe({
+        wasmUrl: "https://cdn.example.com/tinyasr.wasm",
+        modelUrl: "https://cdn.example.com/en.tzf.gz",
+        cache: false,
+        fetcher: createOkFetcher(),
+        runtimeFactory: () => runtime,
+      });
+
+      const throwingSubscriber = vi.fn(() => {
+        throw new Error("initial render failed");
+      });
+
+      expect(() => scribe.subscribe(throwingSubscriber)).toThrow("initial render failed");
+      expect(throwingSubscriber).toHaveBeenCalledTimes(1);
+
+      await scribe.load();
+      expect(throwingSubscriber).toHaveBeenCalledTimes(1);
+    });
+
+    it("should interoperate with svelte/store get, derived, and Svelte 5 fromStore", async () => {
+      const { runtime } = createMockRuntime();
+      const scribe = useScribe({
+        wasmUrl: "https://cdn.example.com/tinyasr.wasm",
+        modelUrl: "https://cdn.example.com/en.tzf.gz",
+        cache: false,
+        fetcher: createOkFetcher(),
+        runtimeFactory: () => runtime,
+      });
+
+      expect("set" in scribe).toBe(false);
+      expect(get(scribe).status).toBe("idle");
+
+      const statusStore = derived(scribe, ($s) => $s.status);
+      const observedStatuses: ScribeState["status"][] = [];
+      const unsubscribeDerived = statusStore.subscribe((status) => {
+        observedStatuses.push(status);
+      });
+
+      const runesView = fromStore(scribe);
+      expect(runesView.current.status).toBe("idle");
+
+      await scribe.load();
+      expect(get(scribe).status).toBe("ready");
+      expect(runesView.current.status).toBe("ready");
+      expect(observedStatuses).toContain("loading");
+      expect(observedStatuses.at(-1)).toBe("ready");
+
+      unsubscribeDerived();
+      await scribe.destroy();
+    });
   });
 
   describe("bound lifecycle methods", () => {
@@ -246,6 +327,45 @@ describe("useScribe", () => {
       await vi.waitFor(() => {
         expect(mockMic.mic.stop).toHaveBeenCalledTimes(1);
         expect(mockRuntime.runtime.dispose).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it("should abort an in-flight load when onDestroy executes on unmount", async () => {
+      let destroyCallback: (() => void) | undefined;
+      onDestroyMock.mockImplementation((fn) => {
+        destroyCallback = fn;
+      });
+
+      let capturedSignal: AbortSignal | undefined;
+      const fetcher = vi.fn(
+        (_input: RequestInfo | URL, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            capturedSignal = init?.signal ?? undefined;
+            init?.signal?.addEventListener("abort", () => {
+              reject(new DOMException("Aborted", "AbortError"));
+            });
+          }),
+      );
+
+      const { runtime } = createMockRuntime();
+      const scribe = useScribe({
+        wasmUrl: "https://cdn.example.com/tinyasr.wasm",
+        modelUrl: "https://cdn.example.com/en.tzf.gz",
+        cache: false,
+        fetcher,
+        runtimeFactory: () => runtime,
+      });
+
+      const loadPromise = scribe.load();
+      await vi.waitFor(() => {
+        expect(capturedSignal).toBeDefined();
+      });
+
+      destroyCallback?.();
+
+      expect(capturedSignal?.aborted).toBe(true);
+      await expect(loadPromise).rejects.toMatchObject({
+        name: "ScribeError",
       });
     });
 

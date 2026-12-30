@@ -11,7 +11,6 @@ import type {
 export type UseScribeOptions = ScribeOptions;
 
 export interface SvelteScribeStore extends Readable<ScribeState> {
-  subscribe(run: (value: ScribeState) => void): () => void;
   load(signal?: AbortSignal): Promise<void>;
   start(): Promise<void>;
   stop(): Promise<TranscriptionResult>;
@@ -42,8 +41,14 @@ export function useScribe(options: UseScribeOptions): SvelteScribeStore {
 
   return {
     subscribe: (run: (value: ScribeState) => void): (() => void) => {
-      run(controller.getState());
-      return controller.subscribe(run);
+      const unsubscribe = controller.subscribe(run);
+      try {
+        run(controller.getState());
+      } catch (error) {
+        unsubscribe();
+        throw error;
+      }
+      return unsubscribe;
     },
     load: (signal?: AbortSignal): Promise<void> => controller.load(signal),
     start: (): Promise<void> => controller.start(),
