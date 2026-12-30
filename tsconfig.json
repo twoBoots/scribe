@@ -12,5 +12,5 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["src", "tsdown.config.ts", "vitest.config.ts"]
+  "include": ["src", "demo/src", "demo/tsdown.config.ts", "tsdown.config.ts", "vitest.config.ts"]
 }

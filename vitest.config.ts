@@ -3,11 +3,11 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts', 'docs/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'docs/**/*.test.ts', 'demo/src/**/*.test.ts'],
     coverage: {
       provider: 'v8',
-      include: ['src/**/*.ts'],
-      exclude: ['src/**/*.test.ts', 'src/core/types.ts'],
+      include: ['src/**/*.ts', 'demo/src/**/*.ts'],
+      exclude: ['src/**/*.test.ts', 'src/core/types.ts', 'demo/src/**/*.test.ts', 'demo/src/main.ts'],
       thresholds: {
         statements: 80,
         branches: 80,

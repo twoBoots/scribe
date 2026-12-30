@@ -1,0 +1,251 @@
+import type { TranscriptSegment } from "../../src/core/index.js";
+import type { DemoMode } from "./config.js";
+import type { DemoController, DemoState } from "./controller.js";
+import { CACHE_LABELS, STATUS_LABELS, formatProgress, type CacheIndicator } from "./messages.js";
+
+export interface ViewElement {
+  textContent: string | null;
+  hidden: boolean;
+  setAttribute(name: string, value: string): void;
+  addEventListener(type: string, listener: () => void): void;
+  removeEventListener(type: string, listener: () => void): void;
+}
+
+export interface ViewInputElement extends ViewElement {
+  value: string;
+  checked?: boolean;
+  disabled: boolean;
+  files?: ArrayLike<Blob & { name?: string }> | null;
+}
+
+export interface ViewButtonElement extends ViewElement {
+  disabled: boolean;
+}
+
+export interface ViewProgressElement extends ViewElement {
+  value: number;
+  max: number;
+}
+
+export interface ViewRoot {
+  querySelector(selector: string): unknown;
+}
+
+function query<T>(root: ViewRoot, name: string): T | null {
+  return (root.querySelector(`[data-scribe="${name}"]`) as T | null) ?? null;
+}
+
+function formatCacheBadge(
+  indicator: CacheIndicator,
+  cacheEnabled: boolean,
+  isReady: boolean,
+): string {
+  if (indicator === "miss") {
+    if (!cacheEnabled) {
+      return "Network (uncached)";
+    }
+    return isReady ? CACHE_LABELS.miss : "Network";
+  }
+  return CACHE_LABELS[indicator];
+}
+
+function formatSegments(segments: TranscriptSegment[]): string {
+  if (segments.length === 0) {
+    return "No segments yet.";
+  }
+  return segments
+    .map((segment) => {
+      if (segment.startMs !== undefined && segment.endMs !== undefined) {
+        const start = (segment.startMs / 1000).toFixed(1);
+        const end = (segment.endMs / 1000).toFixed(1);
+        return `[${start}s - ${end}s] ${segment.text}`;
+      }
+      return segment.text;
+    })
+    .join("\n");
+}
+
+export function mountDemoView(root: ViewRoot, controller: DemoController): () => void {
+  const modeSelect = query<ViewInputElement>(root, "mode");
+  const wasmInput = query<ViewInputElement>(root, "wasm-url");
+  const modelInput = query<ViewInputElement>(root, "model-url");
+  const workerInput = query<ViewInputElement>(root, "worker-url");
+  const languageInput = query<ViewInputElement>(root, "language");
+  const cacheCheckbox = query<ViewInputElement>(root, "cache-enabled");
+  const applyConfigBtn = query<ViewButtonElement>(root, "apply-config");
+  const loadBtn = query<ViewButtonElement>(root, "load-btn");
+  const recordBtn = query<ViewButtonElement>(root, "record-btn");
+  const fileInput = query<ViewInputElement>(root, "file-input");
+  const transcribeBtn = query<ViewButtonElement>(root, "transcribe-btn");
+  const resetBtn = query<ViewButtonElement>(root, "reset-btn");
+  const clearCacheBtn = query<ViewButtonElement>(root, "clear-cache-btn");
+
+  const statusBadge = query<ViewElement>(root, "status-badge");
+  const progressBar = query<ViewProgressElement>(root, "progress-bar");
+  const progressText = query<ViewElement>(root, "progress-text");
+  const cacheWasm = query<ViewElement>(root, "cache-wasm");
+  const cacheModel = query<ViewElement>(root, "cache-model");
+  const partialOutput = query<ViewElement>(root, "partial-output");
+  const finalOutput = query<ViewElement>(root, "final-output");
+  const segmentsOutput = query<ViewElement>(root, "segments-output");
+  const errorBanner = query<ViewElement>(root, "error-banner");
+  const errorTitle = query<ViewElement>(root, "error-title");
+  const errorDetail = query<ViewElement>(root, "error-detail");
+
+  const syncConfigInputs = (state: DemoState): void => {
+    if (modeSelect) {
+      modeSelect.value = state.config.mode;
+    }
+    if (wasmInput) {
+      wasmInput.value = state.config.wasmUrl;
+    }
+    if (modelInput) {
+      modelInput.value = state.config.modelUrl;
+    }
+    if (workerInput) {
+      workerInput.value = state.config.workerUrl;
+    }
+    if (languageInput) {
+      languageInput.value = state.config.language;
+    }
+    if (cacheCheckbox) {
+      cacheCheckbox.checked = state.config.cacheEnabled;
+    }
+  };
+
+  const render = (state: DemoState): void => {
+    const { scribe, cache, banner, config } = state;
+    const isBusy = scribe.isLoading || scribe.status === "transcribing";
+
+    if (statusBadge) {
+      statusBadge.textContent = STATUS_LABELS[scribe.status];
+      statusBadge.setAttribute("data-status", scribe.status);
+    }
+
+    if (progressBar) {
+      progressBar.max = 100;
+      if (scribe.isReady) {
+        progressBar.value = 100;
+      } else if (scribe.progress?.ratio !== null && scribe.progress?.ratio !== undefined) {
+        progressBar.value = Math.round(Math.min(1, Math.max(0, scribe.progress.ratio)) * 100);
+      } else {
+        progressBar.value = 0;
+      }
+    }
+
+    if (progressText) {
+      progressText.textContent =
+        scribe.isReady && !scribe.progress ? "Model ready" : formatProgress(scribe.progress);
+    }
+
+    if (cacheWasm) {
+      cacheWasm.textContent = formatCacheBadge(cache.wasm, config.cacheEnabled, scribe.isReady);
+      cacheWasm.setAttribute("data-cache", cache.wasm);
+    }
+
+    if (cacheModel) {
+      cacheModel.textContent = formatCacheBadge(cache.model, config.cacheEnabled, scribe.isReady);
+      cacheModel.setAttribute("data-cache", cache.model);
+    }
+
+    if (loadBtn) {
+      loadBtn.disabled = isBusy || scribe.isListening;
+    }
+
+    if (recordBtn) {
+      recordBtn.disabled = isBusy;
+      recordBtn.textContent = scribe.isListening ? "Stop recording" : "Start recording";
+      recordBtn.setAttribute("aria-pressed", scribe.isListening ? "true" : "false");
+    }
+
+    if (transcribeBtn) {
+      transcribeBtn.disabled = isBusy || scribe.isListening;
+    }
+
+    if (partialOutput) {
+      partialOutput.textContent =
+        scribe.partialTranscript.length > 0
+          ? scribe.partialTranscript
+          : "No live partial transcript yet.";
+    }
+
+    if (finalOutput) {
+      finalOutput.textContent =
+        scribe.transcript.length > 0 ? scribe.transcript : "No transcript yet.";
+    }
+
+    if (segmentsOutput) {
+      segmentsOutput.textContent = formatSegments(scribe.segments);
+    }
+
+    if (errorBanner) {
+      errorBanner.hidden = banner === null;
+      errorBanner.setAttribute("data-error-code", banner ? banner.code : "");
+    }
+    if (errorTitle) {
+      errorTitle.textContent = banner ? banner.title : "";
+    }
+    if (errorDetail) {
+      errorDetail.textContent = banner ? banner.detail : "";
+    }
+  };
+
+  const onApplyConfig = (): void => {
+    const mode: DemoMode = modeSelect?.value === "mock" ? "mock" : "live";
+    void controller.updateConfig({
+      mode,
+      wasmUrl: wasmInput?.value ?? controller.getState().config.wasmUrl,
+      modelUrl: modelInput?.value ?? controller.getState().config.modelUrl,
+      workerUrl: workerInput?.value ?? controller.getState().config.workerUrl,
+      language: languageInput?.value ?? controller.getState().config.language,
+      cacheEnabled: cacheCheckbox?.checked ?? controller.getState().config.cacheEnabled,
+    });
+  };
+
+  const onLoad = (): void => {
+    void controller.load();
+  };
+
+  const onRecord = (): void => {
+    void controller.toggleRecording();
+  };
+
+  const onTranscribe = (): void => {
+    const file = fileInput?.files?.[0];
+    if (!file) {
+      return;
+    }
+    void controller.transcribeFile(file, file.name);
+  };
+
+  const onReset = (): void => {
+    controller.reset();
+  };
+
+  const onClearCache = (): void => {
+    void controller.clearCache();
+  };
+
+  applyConfigBtn?.addEventListener("click", onApplyConfig);
+  loadBtn?.addEventListener("click", onLoad);
+  recordBtn?.addEventListener("click", onRecord);
+  transcribeBtn?.addEventListener("click", onTranscribe);
+  resetBtn?.addEventListener("click", onReset);
+  clearCacheBtn?.addEventListener("click", onClearCache);
+
+  const initialState = controller.getState();
+  syncConfigInputs(initialState);
+  render(initialState);
+
+  const unsubscribe = controller.subscribe(render);
+
+  return () => {
+    unsubscribe();
+    applyConfigBtn?.removeEventListener("click", onApplyConfig);
+    loadBtn?.removeEventListener("click", onLoad);
+    recordBtn?.removeEventListener("click", onRecord);
+    transcribeBtn?.removeEventListener("click", onTranscribe);
+    resetBtn?.removeEventListener("click", onReset);
+    clearCacheBtn?.removeEventListener("click", onClearCache);
+  };
+}

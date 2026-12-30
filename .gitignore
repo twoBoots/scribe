@@ -4,6 +4,7 @@
 # Node / Build / Coverage
 node_modules/
 dist/
+demo/dist/
 coverage/
 
 # VitePress
