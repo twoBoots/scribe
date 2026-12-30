@@ -19,11 +19,11 @@
   - [x] Sub-task: Write unit tests for Cache API hit/miss, streaming progress updates, Cache API fallback to uncached `fetch`, HTTP/network failure (`ASSET_LOAD_FAILED`), and `AbortSignal` cancellation (Red)
   - [x] Sub-task: Implement `loadAsset` and `loadScribeAssets` (Green)
   - [x] Sub-task: Refactor & verify coverage >80% (Refactor)
-- [~] Task: 16 kHz Mono PCM Resampler, Audio Decoder & Mic Capture (`src/core/audio.ts`)
-  - [ ] Sub-task: Write unit tests for `mixToMono`, `resampleTo16kMono`, `decodeAudioTo16kMono` (`Blob`, `ArrayBuffer`, `Float32Array`), and `MicCapture` lifecycle/permission denial/cleanup (Red)
-  - [ ] Sub-task: Implement `mixToMono`, `resampleTo16kMono`, `decodeAudioTo16kMono`, and `MicCapture` (Green)
-  - [ ] Sub-task: Refactor & verify coverage >80% (Refactor)
-- [ ] Task: Phase 2 Verification & Checkpoint
+- [x] Task: 16 kHz Mono PCM Resampler, Audio Decoder & Mic Capture (`src/core/audio.ts`) (1d11d90)
+  - [x] Sub-task: Write unit tests for `mixToMono`, `resampleTo16kMono`, `decodeAudioTo16kMono` (`Blob`, `ArrayBuffer`, `Float32Array`), and `MicCapture` lifecycle/permission denial/cleanup (Red)
+  - [x] Sub-task: Implement `mixToMono`, `resampleTo16kMono`, `decodeAudioTo16kMono`, and `MicCapture` (Green)
+  - [x] Sub-task: Refactor & verify coverage >80% (Refactor)
+- [~] Task: Phase 2 Verification & Checkpoint
 
 ## Phase 3: Worker Runtime Bridge, Scribe Controller & Public Exports
 
