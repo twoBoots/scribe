@@ -1,7 +1,7 @@
 # Implementation Plan: Svelte Adapter (`svelte-adapter`)
 
 ## Phase 1: Package & Build Configuration
-- [ ] Task: Configure `svelte` optional peer dependency and `./svelte` entrypoint
+- [~] Task: Configure `svelte` optional peer dependency and `./svelte` entrypoint
   - [ ] Sub-task: Add `svelte` (`^4.0.0 || ^5.0.0`) to `peerDependencies` with `peerDependenciesMeta.svelte.optional = true`, add `svelte` to `devDependencies`, and install lockfile updates
   - [ ] Sub-task: Add `./svelte` subpath export to `package.json` (`./dist/svelte/index.d.mts` and `./dist/svelte/index.mjs`)
   - [ ] Sub-task: Add `svelte/index` entrypoint and externalize `svelte` / `svelte/*` in `tsdown.config.ts`
