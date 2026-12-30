@@ -21,3 +21,6 @@
 - **Package Manager**: npm
 - **Bundler**: tsdown (Rolldown/Oxc-powered multi-entry ESM + `.d.ts`)
 - **CI System**: GitHub Actions
+
+## Documentation & Static Site Generation
+- **Static Site Generator**: VitePress (Vue 3 + Vite static documentation site under `docs/`, deployed to GitHub Pages)
