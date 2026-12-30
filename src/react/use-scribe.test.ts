@@ -387,4 +387,64 @@ describe("useScribe", () => {
       root.unmount();
     });
   });
+
+  it("should handle repeated destroy(), reset() after destroy(), destroy() after unmount, and unmount during pending load()", async () => {
+    let resolveFetch!: (res: Response) => void;
+    const pendingFetcher = vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveFetch = resolve;
+        }),
+    );
+    const mockRuntime = createMockRuntime();
+    let latest!: UseScribeReturn;
+
+    function TestComponent() {
+      latest = useScribe({
+        wasmUrl: "https://cdn.example.com/tinyasr.wasm",
+        modelUrl: "https://cdn.example.com/en.tzf.gz",
+        cache: false,
+        fetcher: pendingFetcher,
+        runtimeFactory: () => mockRuntime.runtime,
+      });
+      return createElement("div", null, latest.status);
+    }
+
+    const root = createRoot(container);
+    act(() => {
+      root.render(createElement(TestComponent));
+    });
+
+    // Start load and unmount while fetch is still in-flight
+    let loadPromise!: Promise<void>;
+    act(() => {
+      loadPromise = latest.load();
+    });
+
+    await act(async () => {
+      root.unmount();
+    });
+
+    // Calling destroy() after unmount resolves cleanly without recreating a controller
+    await expect(latest.destroy()).resolves.toBeUndefined();
+    await expect(latest.destroy()).resolves.toBeUndefined();
+
+    // Resolve pending fetch and ensure in-flight load rejects cleanly without unhandled rejection
+    resolveFetch(new Response(new Uint8Array([1, 2, 3, 4]), { status: 200 }));
+    await expect(loadPromise).rejects.toMatchObject({ name: "ScribeError" });
+
+    // Also verify reset() after explicit destroy() is a safe no-op
+    const root2 = createRoot(container);
+    act(() => {
+      root2.render(createElement(TestComponent));
+    });
+    await act(async () => {
+      await latest.destroy();
+      await latest.destroy();
+      latest.reset();
+    });
+    await act(async () => {
+      root2.unmount();
+    });
+  });
 });
