@@ -28,11 +28,11 @@
   - [x] Sub-task: Sync `origin/main`, run `CI=true npm test` and `npm run docs:build`, verify zero dead links, commit checkpoint with Git Note, and push branch
 
 ## Phase 3: Interactive Demo & GitHub Pages Deployment
-- [~] Task: Embedded Interactive Demo (`ScribeDemo.vue` & `docs/demo.md`)
-  - [ ] Sub-task: Write tests for the simulated demo runtime/controller flow and SSR-safe `<ClientOnly>` embedding in `docs/demo.md` (Red)
-  - [ ] Sub-task: Implement `docs/components/ScribeDemo.vue`, register it in `docs/.vitepress/theme/index.ts`, and author `docs/demo.md` with simulated + live URL modes and standalone link (Green)
-  - [ ] Sub-task: Verify `npm run docs:build` compiles cleanly with SSR and `npm run docs:preview` serves the demo under `/scribe/` (Refactor)
-- [ ] Task: GitHub Pages Workflow (`.github/workflows/docs.yml`)
+- [x] Task: Embedded Interactive Demo (`ScribeDemo.vue` & `docs/demo.md`) (5e7fe6b)
+  - [x] Sub-task: Write tests for the simulated demo runtime/controller flow and SSR-safe `<ClientOnly>` embedding in `docs/demo.md` (Red)
+  - [x] Sub-task: Implement `docs/components/ScribeDemo.vue`, register it in `docs/.vitepress/theme/index.ts`, and author `docs/demo.md` with simulated + live URL modes and standalone link (Green)
+  - [x] Sub-task: Verify `npm run docs:build` compiles cleanly with SSR and `npm run docs:preview` serves the demo under `/scribe/` (Refactor)
+- [~] Task: GitHub Pages Workflow (`.github/workflows/docs.yml`)
   - [ ] Sub-task: Write tests validating `.github/workflows/docs.yml` triggers (`push` on `main`, `pull_request`, `workflow_dispatch`), Pages permissions, build step (`npm run docs:build`), and artifact path (`docs/.vitepress/dist`) (Red)
   - [ ] Sub-task: Create `.github/workflows/docs.yml` for automated GitHub Pages deployment (Green)
   - [ ] Sub-task: Verify workflow YAML structure and PR build-only gating (Refactor)
