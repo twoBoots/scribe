@@ -1,7 +1,7 @@
 # Implementation Plan: Browser Demo Playground (`browser-demo`)
 
 ## Phase 1: Config, Copy, Cache Detection & Offline Mock Harness
-- [ ] Task: Demo Configuration & URL Validation (`demo/src/config.ts`)
+- [~] Task: Demo Configuration & URL Validation (`demo/src/config.ts`)
   - [ ] Sub-task: Write failing unit tests for default Telegram TinyASR URLs, mode toggling, and URL validation in `demo/src/config.test.ts` (Red)
   - [ ] Sub-task: Implement `demo/src/config.ts` with strict types and validation helpers (Green)
   - [ ] Sub-task: Refactor and verify >80% coverage (Refactor)
