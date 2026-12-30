@@ -62,3 +62,6 @@ try {
 ## Next Steps
 
 - Read the [Core API reference](/api/core) for full `createScribe` options, state fields, and lifecycle methods.
+- Configure self-hosted binaries in [TinyASR Assets & Caching](/guide/assets-and-caching).
+- Use framework adapters in [Vue](/guides/vue), [React](/guides/react), or [Svelte](/guides/svelte).
+- Review typed recovery flows in [Error Codes & Troubleshooting](/reference/errors).

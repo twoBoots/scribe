@@ -200,3 +200,27 @@ describe("TinyASR Assets & Caching guide and Error reference", () => {
     }
   });
 });
+
+describe("Framework Guides (Vue, React, Svelte)", () => {
+  const frameworks = [
+    { name: "Vue", file: "guides/vue.md", pkg: "@twoBoots/scribe/vue", fence: "```vue" },
+    { name: "React", file: "guides/react.md", pkg: "@twoBoots/scribe/react", fence: "```tsx" },
+    { name: "Svelte", file: "guides/svelte.md", pkg: "@twoBoots/scribe/svelte", fence: "```svelte" },
+  ] as const;
+
+  for (const fw of frameworks) {
+    it(`should provide copy-pasteable TypeScript useScribe guide for ${fw.name}`, () => {
+      expect(existsSync(resolve(DOCS_DIR, fw.file))).toBe(true);
+      const content = readDocFile(fw.file);
+      expect(content).toContain(fw.pkg);
+      expect(content).toContain("useScribe");
+      expect(content).toContain(fw.fence);
+      expect(content).toContain("status");
+      expect(content).toContain("isListening");
+      expect(content).toContain("partialTranscript");
+      expect(content).toContain("transcript");
+      expect(content).toContain("error");
+      expect(content).toContain("destroy");
+    });
+  }
+});
