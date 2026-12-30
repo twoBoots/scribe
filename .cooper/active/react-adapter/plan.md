@@ -2,10 +2,10 @@
 
 ## Phase 1: Package, Build & Test Environment Configuration
 
-- [~] Task: Configure React optional peer dependency, subpath export, and bundler externalization
-  - [ ] Sub-task: Add `react` (`>=18.0.0`) to `peerDependencies` with `peerDependenciesMeta.react.optional = true` and add `./react` subpath export in `package.json`
-  - [ ] Sub-task: Add React dev/test dependencies (`react`, `react-dom`, `@types/react`, `@types/react-dom`, `happy-dom`) to `package.json` and install lockfile updates
-  - [ ] Sub-task: Update `tsdown.config.ts` to add `'react/index': 'src/react/index.ts'` entrypoint and externalize `'react'`
+- [x] Task: Configure React optional peer dependency, subpath export, and bundler externalization (7fd5e55)
+  - [x] Sub-task: Add `react` (`>=18.0.0`) to `peerDependencies` with `peerDependenciesMeta.react.optional = true` and add `./react` subpath export in `package.json`
+  - [x] Sub-task: Add React dev/test dependencies (`react`, `react-dom`, `@types/react`, `@types/react-dom`, `happy-dom`) to `package.json` and install lockfile updates
+  - [x] Sub-task: Update `tsdown.config.ts` to add `'react/index': 'src/react/index.ts'` entrypoint and externalize `'react'`
 - [ ] Task: Phase 1 Verification & Checkpoint
   - [ ] Sub-task: Synchronize workflow rules and living specs (`git fetch origin main`)
   - [ ] Sub-task: Run `CI=true npm test && npm run typecheck` to confirm existing core suite remains green
