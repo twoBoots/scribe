@@ -5,8 +5,27 @@ import type {
   ScribeController,
   ScribeOptions,
   ScribeState,
+  TranscriptSegment,
   TranscriptionResult,
 } from "../core/types.js";
+
+const EMPTY_SEGMENTS: readonly TranscriptSegment[] = Object.freeze([]);
+
+const SERVER_SNAPSHOT: ScribeState = Object.freeze({
+  status: "idle",
+  isReady: false,
+  isListening: false,
+  isLoading: false,
+  progress: null,
+  partialTranscript: "",
+  transcript: "",
+  segments: EMPTY_SEGMENTS as TranscriptSegment[],
+  error: null,
+});
+
+function getServerSnapshot(): ScribeState {
+  return SERVER_SNAPSHOT;
+}
 
 export type UseScribeOptions = ScribeOptions;
 
@@ -39,7 +58,7 @@ export function useScribe(options: UseScribeOptions): UseScribeReturn {
 
   const getSnapshot = useCallback((): ScribeState => getController().getState(), [getController]);
 
-  const state = useSyncExternalStore(subscribe, getSnapshot);
+  const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   useEffect(() => {
     return () => {
