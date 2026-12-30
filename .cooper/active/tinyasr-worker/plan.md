@@ -2,12 +2,12 @@
 
 ## Phase 1: Gzip Decompression & WASM Engine Binding
 
-- [~] Task: Gzip Detection & Decompression Helper (`src/worker/gzip.ts`)
-  - [ ] Sub-task: Write unit tests for `isGzipBuffer` and `maybeDecompressGzip` covering gzip round-trip, uncompressed pass-through, missing `DecompressionStream`, custom decompressor, and corrupt payloads (`src/worker/gzip.test.ts`) (Red)
-  - [ ] Sub-task: Implement `isGzipBuffer` and `maybeDecompressGzip` in `src/worker/gzip.ts` (Green)
-  - [ ] Sub-task: Refactor, run `npm run lint` and `npm run typecheck`, and verify >80% coverage (Refactor)
+- [x] Task: Gzip Detection & Decompression Helper (`src/worker/gzip.ts`) (5e2f259)
+  - [x] Sub-task: Write unit tests for `isGzipBuffer` and `maybeDecompressGzip` covering gzip round-trip, uncompressed pass-through, missing `DecompressionStream`, custom decompressor, and corrupt payloads (`src/worker/gzip.test.ts`) (Red)
+  - [x] Sub-task: Implement `isGzipBuffer` and `maybeDecompressGzip` in `src/worker/gzip.ts` (Green)
+  - [x] Sub-task: Refactor, run `npm run lint` and `npm run typecheck`, and verify >80% coverage (Refactor)
 
-- [ ] Task: TinyASR WASM Engine Adapter (`src/worker/wasm-engine.ts`)
+- [~] Task: TinyASR WASM Engine Adapter (`src/worker/wasm-engine.ts`)
   - [ ] Sub-task: Write unit tests for `createWasmTinyAsrEngine` using a mock `WebAssembly.Memory` and export table covering instantiation, export validation, linear-memory alloc/free discipline, optional Silero VAD init/failure, streaming `startStream`/`pushAudio`/`stopStream`, JSON & plain-text result normalization, `transcribeBuffer` (direct + fallback), and idempotent `dispose` (`src/worker/wasm-engine.test.ts`) (Red)
   - [ ] Sub-task: Implement `TinyAsrEngine`, `TinyAsrWasmExports`, and `createWasmTinyAsrEngine` in `src/worker/wasm-engine.ts` (Green)
   - [ ] Sub-task: Refactor memory marshaling helpers, run `npm run lint` and `npm run typecheck`, and verify >80% coverage (Refactor)
