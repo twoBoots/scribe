@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -8,6 +8,7 @@ import {
   findKillListMatches,
   findUsSpellingMatches,
   listMarkdownFiles,
+  readDocFile,
   resolveInternalDocTarget,
 } from "./docs-validation.js";
 
@@ -109,5 +110,51 @@ describe("Markdown voice, spelling, and link integrity", () => {
         ).toBe(true);
       }
     }
+  });
+});
+
+describe("Landing, Getting Started, and Core API pages", () => {
+  it("should provide docs/index.md with VitePress home layout and navigation actions", () => {
+    expect(existsSync(resolve(DOCS_DIR, "index.md"))).toBe(true);
+    const content = readDocFile("index.md");
+    expect(content).toContain("layout: home");
+    expect(content).toContain("/guide/getting-started");
+    expect(content).toContain("/api/core");
+    expect(content).toContain("/demo");
+  });
+
+  it("should provide docs/guide/getting-started.md with install commands, browser requirements, and TypeScript example", () => {
+    expect(existsSync(resolve(DOCS_DIR, "guide/getting-started.md"))).toBe(true);
+    const content = readDocFile("guide/getting-started.md");
+    expect(content).toContain("npm install @twoBoots/scribe");
+    expect(content).toContain("Browser Requirements");
+    expect(content).toContain("```ts");
+    expect(content).toContain("createScribe");
+  });
+
+  it("should document all core types and controller methods in docs/api/core.md", () => {
+    expect(existsSync(resolve(DOCS_DIR, "api/core.md"))).toBe(true);
+    const content = readDocFile("api/core.md");
+    const requiredSymbols = [
+      "createScribe",
+      "ScribeOptions",
+      "ScribeState",
+      "ScribeStatus",
+      "DownloadProgress",
+      "TranscriptSegment",
+      "TranscriptionResult",
+      "getState",
+      "subscribe",
+      "load",
+      "start",
+      "stop",
+      "transcribe",
+      "reset",
+      "destroy",
+    ];
+    for (const symbol of requiredSymbols) {
+      expect(content, `Expected docs/api/core.md to document ${symbol}`).toContain(symbol);
+    }
+    expect(content).toContain("```ts");
   });
 });
