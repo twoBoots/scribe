@@ -20,15 +20,15 @@
   - [x] Sub-task: Write/expand tests asserting coverage of all 6 `ScribeErrorCode` values and asset/caching options (`wasmUrl`, `modelUrl`, `vadUrl`, `workerUrl`, `cache`, `cacheName`) (Red)
   - [x] Sub-task: Author `docs/guide/assets-and-caching.md` and `docs/reference/errors.md` in strict `speak-like-me` voice (Green)
   - [x] Sub-task: Verify zero em-dashes, Australian English spelling, and accurate recovery steps (Refactor)
-- [~] Task: Framework Guides (Vue, React, Svelte)
-  - [ ] Sub-task: Write/expand tests asserting copy-pasteable TypeScript `useScribe` blocks in `docs/guides/vue.md`, `docs/guides/react.md`, and `docs/guides/svelte.md` (Red)
-  - [ ] Sub-task: Author `docs/guides/vue.md`, `docs/guides/react.md`, and `docs/guides/svelte.md` in strict `speak-like-me` voice (Green)
-  - [ ] Sub-task: Cross-check consistent state names and option signatures across all three framework guides (Refactor)
-- [ ] Task: Phase 2 Verification & Checkpoint
-  - [ ] Sub-task: Sync `origin/main`, run `CI=true npm test` and `npm run docs:build`, verify zero dead links, commit checkpoint with Git Note, and push branch
+- [x] Task: Framework Guides (Vue, React, Svelte) (4c9d09c)
+  - [x] Sub-task: Write/expand tests asserting copy-pasteable TypeScript `useScribe` blocks in `docs/guides/vue.md`, `docs/guides/react.md`, and `docs/guides/svelte.md` (Red)
+  - [x] Sub-task: Author `docs/guides/vue.md`, `docs/guides/react.md`, and `docs/guides/svelte.md` in strict `speak-like-me` voice (Green)
+  - [x] Sub-task: Cross-check consistent state names and option signatures across all three framework guides (Refactor)
+- [x] Task: Phase 2 Verification & Checkpoint [checkpoint: ac18e31]
+  - [x] Sub-task: Sync `origin/main`, run `CI=true npm test` and `npm run docs:build`, verify zero dead links, commit checkpoint with Git Note, and push branch
 
 ## Phase 3: Interactive Demo & GitHub Pages Deployment
-- [ ] Task: Embedded Interactive Demo (`ScribeDemo.vue` & `docs/demo.md`)
+- [~] Task: Embedded Interactive Demo (`ScribeDemo.vue` & `docs/demo.md`)
   - [ ] Sub-task: Write tests for the simulated demo runtime/controller flow and SSR-safe `<ClientOnly>` embedding in `docs/demo.md` (Red)
   - [ ] Sub-task: Implement `docs/components/ScribeDemo.vue`, register it in `docs/.vitepress/theme/index.ts`, and author `docs/demo.md` with simulated + live URL modes and standalone link (Green)
   - [ ] Sub-task: Verify `npm run docs:build` compiles cleanly with SSR and `npm run docs:preview` serves the demo under `/scribe/` (Refactor)
