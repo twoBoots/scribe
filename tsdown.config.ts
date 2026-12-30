@@ -6,9 +6,10 @@ export default defineConfig({
     'core/index': 'src/core/index.ts',
     'worker/index': 'src/worker/index.ts',
     'vue/index': 'src/vue/index.ts',
+    'react/index': 'src/react/index.ts',
   },
   deps: {
-    neverBundle: ['vue'],
+    neverBundle: ['vue', 'react'],
   },
   format: ['esm'],
   dts: true,
