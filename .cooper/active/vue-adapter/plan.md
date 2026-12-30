@@ -8,7 +8,7 @@
 - [ ] Task: Phase 1 Verification & Checkpoint
 
 ## Phase 2: Vue 3 Composable Implementation (`useScribe`)
-- [ ] Task: Reactive State & Bound Lifecycle Methods (`src/vue/use-scribe.ts`)
+- [~] Task: Reactive State & Bound Lifecycle Methods (`src/vue/use-scribe.ts`)
   - [ ] Sub-task: Write unit tests in `src/vue/use-scribe.test.ts` for initial state, reactive ref updates across `load`/`progress`/`start`/`stop`/`transcribe`/`reset`/`error` transitions, readonly ref behavior, and destructured method delegation (Red)
   - [ ] Sub-task: Implement `useScribe(options)` in `src/vue/use-scribe.ts` wrapping `createScribe(options)` with `shallowRef`, `readonly`, state synchronization, and bound lifecycle methods (Green)
   - [ ] Sub-task: Refactor exported types (`UseScribeOptions`, `UseScribeReturn`) and verify strict TypeScript compliance (Refactor)
