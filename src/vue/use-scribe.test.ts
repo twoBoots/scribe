@@ -159,6 +159,16 @@ describe("useScribe", () => {
     mockRuntime.emitPartial("hel");
     expect(scribe.partialTranscript.value).toBe("hel");
 
+    mockRuntime.emitFinal({
+      transcript: "hello partial final",
+      segments: [{ text: "hello partial final", startMs: 0, endMs: 400, isFinal: true }],
+    });
+    expect(scribe.partialTranscript.value).toBe("");
+    expect(scribe.transcript.value).toBe("hello partial final");
+    expect(scribe.segments.value).toEqual([
+      { text: "hello partial final", startMs: 0, endMs: 400, isFinal: true },
+    ]);
+
     const stopResult = await scribe.stop();
     expect(stopResult.transcript).toBe("hello vue");
     expect(scribe.status.value).toBe("ready");
@@ -200,7 +210,7 @@ describe("useScribe", () => {
       stop: vi.fn(async () => {}),
     };
 
-    const { load, start, transcribe, reset, destroy, status, transcript, error } = useScribe({
+    const { load, start, stop, transcribe, reset, destroy, status, transcript, error } = useScribe({
       wasmUrl: "https://cdn.example.com/tinyasr.wasm",
       modelUrl: "https://cdn.example.com/en.tzf.gz",
       cache: false,
@@ -210,8 +220,12 @@ describe("useScribe", () => {
       audioDecoder: vi.fn(async () => new Float32Array([0.1, 0.2])),
     });
 
-    await load();
+    const abortController = new AbortController();
+    await load(abortController.signal);
     expect(status.value).toBe("ready");
+
+    const stoppedResult = await stop();
+    expect(stoppedResult.transcript).toBe("hello vue");
 
     await expect(start()).rejects.toMatchObject({
       name: "ScribeError",
@@ -308,5 +322,59 @@ describe("useScribe", () => {
     expect(scribe.error.value?.code).toBe("UNSUPPORTED_ENVIRONMENT");
 
     await scribe.destroy();
+  });
+
+  it("should resolve subsequent destroy() calls cleanly as a no-op even if the first destroy() rejected", async () => {
+    const failingRuntime = createMockRuntime({
+      dispose: vi.fn(async () => {
+        throw new Error("dispose failed");
+      }),
+    });
+
+    const scribe = useScribe({
+      wasmUrl: "https://cdn.example.com/tinyasr.wasm",
+      modelUrl: "https://cdn.example.com/en.tzf.gz",
+      cache: false,
+      fetcher: createOkFetcher(),
+      runtimeFactory: () => failingRuntime.runtime,
+    });
+
+    await scribe.load();
+    await expect(scribe.destroy()).rejects.toThrow("dispose failed");
+    await expect(scribe.destroy()).resolves.toBeUndefined();
+    expect(failingRuntime.runtime.dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it("should abort in-flight load() and clean up when owning effectScope is disposed", async () => {
+    let capturedSignal: AbortSignal | undefined;
+    const pendingFetcher = vi.fn(
+      (_input: RequestInfo | URL, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          capturedSignal = init?.signal ?? undefined;
+          capturedSignal?.addEventListener("abort", () => {
+            reject(new DOMException("Aborted", "AbortError"));
+          });
+        }),
+    );
+
+    const scope = effectScope();
+    const scribe = scope.run(() =>
+      useScribe({
+        wasmUrl: "https://cdn.example.com/tinyasr.wasm",
+        modelUrl: "https://cdn.example.com/en.tzf.gz",
+        cache: false,
+        fetcher: pendingFetcher,
+      }),
+    );
+
+    if (!scribe) {
+      throw new Error("Expected useScribe to return an instance inside effectScope");
+    }
+
+    const loadPromise = scribe.load();
+    scope.stop();
+
+    await expect(loadPromise).rejects.toBeInstanceOf(ScribeError);
+    expect(capturedSignal?.aborted).toBe(true);
   });
 });

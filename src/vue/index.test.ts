@@ -15,7 +15,7 @@ import {
 import { useScribe as directUseScribe } from "./use-scribe.js";
 
 describe("vue-adapter entrypoint", () => {
-  it("should export useScribe and public TypeScript types from src/vue/index.ts", () => {
+  it("should export useScribe and public TypeScript types from src/vue/index.ts", async () => {
     expect(useScribe).toBe(directUseScribe);
 
     const options: UseScribeOptions = {
@@ -38,5 +38,7 @@ describe("vue-adapter entrypoint", () => {
     expect(result.transcript).toBe("hi");
     expect(audioInput).toBeInstanceOf(Float32Array);
     expect(error).toBeNull();
+
+    await instance.destroy();
   });
 });

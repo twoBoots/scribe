@@ -76,7 +76,8 @@ export function useScribe(options: UseScribeOptions): UseScribeReturn {
   };
 
   const unsubscribe = controller.subscribe(syncState);
-  let destroyPromise: Promise<void> | null = null;
+  let destroyed = false;
+  let inFlightDestroy: Promise<void> | null = null;
 
   const load = (signal?: AbortSignal): Promise<void> => controller.load(signal);
   const start = (): Promise<void> => controller.start();
@@ -87,11 +88,20 @@ export function useScribe(options: UseScribeOptions): UseScribeReturn {
     controller.reset();
   };
   const destroy = (): Promise<void> => {
-    if (!destroyPromise) {
-      unsubscribe();
-      destroyPromise = controller.destroy();
+    if (destroyed) {
+      return inFlightDestroy ?? Promise.resolve();
     }
-    return destroyPromise;
+    destroyed = true;
+    unsubscribe();
+    const runDestroy = async (): Promise<void> => {
+      try {
+        await controller.destroy();
+      } finally {
+        inFlightDestroy = null;
+      }
+    };
+    inFlightDestroy = runDestroy();
+    return inFlightDestroy;
   };
 
   if (getCurrentScope()) {
