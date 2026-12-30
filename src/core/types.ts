@@ -85,6 +85,7 @@ export interface MicCaptureController {
 export interface ScribeOptions {
   wasmUrl: string;
   modelUrl: string;
+  workerUrl?: string | URL;
   vadUrl?: string;
   language?: string;
   cacheName?: string;

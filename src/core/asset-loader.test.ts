@@ -181,4 +181,26 @@ describe("asset-loader", () => {
     expect(new Uint8Array(assets.model)).toEqual(new Uint8Array([2, 3]));
     expect(new Uint8Array(assets.vad!)).toEqual(new Uint8Array([4, 5, 6]));
   });
+
+  it("should emit streaming progress before writing to Cache API", async () => {
+    const events: string[] = [];
+    const cache: Pick<Cache, "match" | "put"> = {
+      match: vi.fn(async () => undefined),
+      put: vi.fn(async () => {
+        events.push("cache.put");
+      }),
+    };
+    const cacheStorage = { open: vi.fn(async () => cache as Cache) } as unknown as CacheStorage;
+    const fetcher = vi.fn(async () =>
+      createStreamingResponse([new Uint8Array([1, 2]), new Uint8Array([3, 4])], 4),
+    );
+
+    await loadAsset("https://cdn.example.com/model.tzf.gz", "model", {
+      fetcher,
+      cacheStorage,
+      onProgress: (p) => events.push(`progress:${p.loaded}`),
+    });
+
+    expect(events).toEqual(["progress:2", "progress:4", "cache.put"]);
+  });
 });

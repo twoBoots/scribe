@@ -66,21 +66,34 @@ async function readResponseWithProgress(
   const chunks: Uint8Array[] = [];
   let loaded = 0;
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) {
-      break;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
+      }
+      if (value) {
+        chunks.push(value);
+        loaded += value.byteLength;
+        onProgress({
+          asset,
+          loaded,
+          total,
+          ratio: total !== null ? Math.min(1, loaded / total) : null,
+        });
+      }
     }
-    if (value) {
-      chunks.push(value);
-      loaded += value.byteLength;
-      onProgress({
-        asset,
-        loaded,
-        total,
-        ratio: total !== null ? Math.min(1, loaded / total) : null,
-      });
-    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  if (loaded === 0) {
+    onProgress({
+      asset,
+      loaded: 0,
+      total: total ?? 0,
+      ratio: 1,
+    });
   }
 
   const combined = new Uint8Array(loaded);
@@ -106,6 +119,8 @@ export async function loadAsset(
     signal,
     onProgress,
   } = options;
+
+  signal?.throwIfAborted();
 
   const activeCache = cache
     ? await openCacheSafely(getCacheStorage(cacheStorage), cacheName)
@@ -143,22 +158,30 @@ export async function loadAsset(
     throw createAssetLoadError(url, new Error(`HTTP ${response.status} ${response.statusText}`));
   }
 
-  if (activeCache) {
-    try {
-      await activeCache.put(url, response.clone());
-    } catch {
-      // Ignore cache write errors (e.g. quota exceeded) and still return fetched asset.
-    }
-  }
-
+  let buffer: ArrayBuffer;
   try {
-    return await readResponseWithProgress(response, asset, onProgress);
+    buffer = await readResponseWithProgress(response, asset, onProgress);
   } catch (error) {
     if (signal?.aborted) {
       throw error;
     }
     throw createAssetLoadError(url, error);
   }
+
+  if (activeCache && !signal?.aborted) {
+    try {
+      const cacheable = new Response(buffer.slice(0), {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+      });
+      await activeCache.put(url, cacheable);
+    } catch {
+      // Ignore cache write errors (e.g. quota exceeded) and still return fetched asset.
+    }
+  }
+
+  return buffer;
 }
 
 export async function loadScribeAssets(

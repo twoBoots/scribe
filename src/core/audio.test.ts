@@ -48,16 +48,23 @@ describe("audio utilities", () => {
       expect(output[output.length - 1]).toBeCloseTo(input[input.length - 1]!, 1);
     });
 
+    it("should throw RangeError for non-positive or non-finite sample rates", () => {
+      expect(() => resampleTo16kMono(new Float32Array([0.1, 0.2]), 0)).toThrow(RangeError);
+      expect(() => resampleTo16kMono(new Float32Array([0.1, 0.2]), -16_000)).toThrow(RangeError);
+      expect(() => resampleTo16kMono(new Float32Array([0.1, 0.2]), Number.NaN)).toThrow(RangeError);
+    });
+
     it("should return empty Float32Array for empty input", () => {
       expect(resampleTo16kMono(new Float32Array(0), 48_000)).toEqual(new Float32Array(0));
     });
   });
 
   describe("decodeAudioTo16kMono", () => {
-    it("should pass Float32Array input through directly", async () => {
+    it("should clone Float32Array input so caller buffers are not detached on transfer", async () => {
       const pcm = new Float32Array([0.1, -0.2, 0.3]);
       const result = await decodeAudioTo16kMono(pcm);
-      expect(result).toBe(pcm);
+      expect(result).toEqual(pcm);
+      expect(result).not.toBe(pcm);
     });
 
     it("should decode ArrayBuffer and Blob via AudioContext and resample to 16 kHz mono", async () => {
@@ -203,6 +210,32 @@ describe("audio utilities", () => {
 
       await expect(capture.start(() => {})).rejects.toBeInstanceOf(ScribeError);
       expect(trackStop).toHaveBeenCalledTimes(1);
+    });
+
+    it("should immediately stop acquired tracks if stop() is called while getUserMedia is pending", async () => {
+      const trackStop = vi.fn();
+      const mockStream = {
+        getTracks: () => [{ stop: trackStop }],
+      } as unknown as MediaStream;
+
+      let resolveGum!: (stream: MediaStream) => void;
+      const gumPromise = new Promise<MediaStream>((resolve) => {
+        resolveGum = resolve;
+      });
+      const audioContextFactory = vi.fn(() => ({}) as unknown as AudioContext);
+
+      const capture = createMicCapture({
+        getUserMedia: () => gumPromise,
+        audioContextFactory,
+      });
+
+      const startPromise = capture.start(() => {});
+      await capture.stop();
+      resolveGum(mockStream);
+      await startPromise;
+
+      expect(trackStop).toHaveBeenCalledTimes(1);
+      expect(audioContextFactory).not.toHaveBeenCalled();
     });
   });
 });

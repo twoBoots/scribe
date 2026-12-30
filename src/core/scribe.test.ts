@@ -245,4 +245,81 @@ describe("createScribe", () => {
       code: "INVALID_STATE",
     });
   });
+
+  it("should dispose runtime if destroy() is called while runtime.init() is still pending", async () => {
+    let resolveInitStarted!: () => void;
+    const initStarted = new Promise<void>((resolve) => {
+      resolveInitStarted = resolve;
+    });
+    let resolveInit!: () => void;
+    const initPromise = new Promise<void>((resolve) => {
+      resolveInit = resolve;
+    });
+    const mockRuntime = createMockRuntime({
+      init: vi.fn(() => {
+        resolveInitStarted();
+        return initPromise;
+      }),
+    });
+
+    const scribe = createScribe({
+      wasmUrl: "https://cdn.example.com/tinyasr.wasm",
+      modelUrl: "https://cdn.example.com/en.tzf.gz",
+      cache: false,
+      fetcher: createOkFetcher(),
+      runtimeFactory: () => mockRuntime.runtime,
+    });
+
+    const loadCall = scribe.load();
+    await initStarted;
+    const destroyCall = scribe.destroy();
+    resolveInit();
+
+    await expect(loadCall).rejects.toMatchObject({ code: "INVALID_STATE" });
+    await destroyCall;
+    expect(mockRuntime.runtime.dispose).toHaveBeenCalled();
+  });
+
+  it("should not call runtime.startStream() when mic permission is denied and should reject transcribe() while listening", async () => {
+    const mockRuntime = createMockRuntime();
+    const deniedMic: MicCaptureController = {
+      start: vi.fn(async () => {
+        throw createPermissionDeniedError();
+      }),
+      stop: vi.fn(async () => {}),
+    };
+
+    const scribe1 = createScribe({
+      wasmUrl: "https://cdn.example.com/tinyasr.wasm",
+      modelUrl: "https://cdn.example.com/en.tzf.gz",
+      cache: false,
+      fetcher: createOkFetcher(),
+      runtimeFactory: () => mockRuntime.runtime,
+      micCaptureFactory: () => deniedMic,
+    });
+
+    await expect(scribe1.start()).rejects.toMatchObject({ code: "PERMISSION_DENIED" });
+    expect(mockRuntime.runtime.startStream).not.toHaveBeenCalled();
+
+    const mockRuntime2 = createMockRuntime();
+    const mockMic2 = createMockMicCapture();
+    const scribe2 = createScribe({
+      wasmUrl: "https://cdn.example.com/tinyasr.wasm",
+      modelUrl: "https://cdn.example.com/en.tzf.gz",
+      cache: false,
+      fetcher: createOkFetcher(),
+      runtimeFactory: () => mockRuntime2.runtime,
+      micCaptureFactory: () => mockMic2.mic,
+    });
+
+    await scribe2.start();
+    await expect(scribe2.transcribe(new Float32Array([0.1]))).rejects.toMatchObject({
+      code: "INVALID_STATE",
+    });
+
+    // reset() while listening preserves listening status
+    scribe2.reset();
+    expect(scribe2.getState().status).toBe("listening");
+    await scribe2.destroy();
+  });
 });

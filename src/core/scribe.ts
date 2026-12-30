@@ -47,6 +47,7 @@ export function createScribe(options: ScribeOptions): ScribeController {
   let runtime: TinyAsrRuntime | null = null;
   let micCapture: MicCaptureController | null = null;
   let loadPromise: Promise<void> | null = null;
+  let startPromise: Promise<void> | null = null;
   let loadAbortController: AbortController | null = null;
   let isModelLoaded = false;
   let destroyed = false;
@@ -114,7 +115,9 @@ export function createScribe(options: ScribeOptions): ScribeController {
 
         const nextRuntime = options.runtimeFactory
           ? options.runtimeFactory()
-          : createWorkerTinyAsrRuntime();
+          : createWorkerTinyAsrRuntime({ workerUrl: options.workerUrl });
+
+        runtime = nextRuntime;
 
         await nextRuntime.init(
           {
@@ -148,10 +151,22 @@ export function createScribe(options: ScribeOptions): ScribeController {
           },
         );
 
-        runtime = nextRuntime;
+        if (destroyed) {
+          if (runtime === nextRuntime) {
+            runtime = null;
+          }
+          await nextRuntime.dispose();
+          throw createInvalidStateError("Scribe instance has been destroyed.");
+        }
+
         isModelLoaded = true;
         setStatus("ready", { error: null });
       } catch (error) {
+        if (runtime && !isModelLoaded) {
+          const failedRuntime = runtime;
+          runtime = null;
+          await failedRuntime.dispose();
+        }
         const scribeError = toScribeError(error, createEngineInitError);
         if (!destroyed) {
           setStatus("error", { error: scribeError });
@@ -175,37 +190,57 @@ export function createScribe(options: ScribeOptions): ScribeController {
     if (state.status === "listening") {
       return;
     }
-
-    if (!isModelLoaded || !runtime) {
-      await load();
+    if (state.status === "transcribing") {
+      throw createInvalidStateError("Cannot start microphone capture while transcribing.");
     }
-    ensureNotDestroyed();
-
-    const activeRuntime = runtime;
-    if (!activeRuntime) {
-      throw createInvalidStateError("TinyASR runtime is not initialized.");
+    if (startPromise) {
+      return startPromise;
     }
 
-    const capture = options.micCaptureFactory ? options.micCaptureFactory() : createMicCapture();
-    micCapture = capture;
-
-    try {
-      await activeRuntime.startStream();
-      await capture.start((chunk) => {
-        activeRuntime.pushAudio(chunk);
-      });
-      setStatus("listening", { error: null, partialTranscript: "" });
-    } catch (error) {
-      await capture.stop();
-      if (micCapture === capture) {
-        micCapture = null;
+    const runStart = async (): Promise<void> => {
+      if (!isModelLoaded || !runtime) {
+        await load();
       }
-      const scribeError = toScribeError(error, createTranscriptionError);
-      if (!destroyed) {
-        setStatus("error", { error: scribeError });
+      ensureNotDestroyed();
+
+      const activeRuntime = runtime;
+      if (!activeRuntime) {
+        throw createInvalidStateError("TinyASR runtime is not initialized.");
       }
-      throw scribeError;
-    }
+
+      const capture = options.micCaptureFactory ? options.micCaptureFactory() : createMicCapture();
+      micCapture = capture;
+
+      let streamStarted = false;
+      try {
+        await capture.start((chunk) => {
+          if (streamStarted && !destroyed) {
+            activeRuntime.pushAudio(chunk);
+          }
+        });
+        ensureNotDestroyed();
+        await activeRuntime.startStream();
+        ensureNotDestroyed();
+        streamStarted = true;
+        setStatus("listening", { error: null, partialTranscript: "" });
+      } catch (error) {
+        streamStarted = false;
+        await capture.stop();
+        if (micCapture === capture) {
+          micCapture = null;
+        }
+        const scribeError = toScribeError(error, createTranscriptionError);
+        if (!destroyed) {
+          setStatus("error", { error: scribeError });
+        }
+        throw scribeError;
+      } finally {
+        startPromise = null;
+      }
+    };
+
+    startPromise = runStart();
+    return startPromise;
   };
 
   const stop = async (): Promise<TranscriptionResult> => {
@@ -223,6 +258,7 @@ export function createScribe(options: ScribeOptions): ScribeController {
 
     try {
       const result = await runtime.stopStream();
+      ensureNotDestroyed();
       setStatus("ready", {
         partialTranscript: "",
         transcript: result.transcript,
@@ -241,6 +277,9 @@ export function createScribe(options: ScribeOptions): ScribeController {
 
   const transcribe = async (audio: ScribeAudioInput): Promise<TranscriptionResult> => {
     ensureNotDestroyed();
+    if (state.status === "listening" || state.status === "transcribing") {
+      throw createInvalidStateError(`Cannot transcribe while status is '${state.status}'.`);
+    }
     if (!isModelLoaded || !runtime) {
       await load();
     }
@@ -255,7 +294,13 @@ export function createScribe(options: ScribeOptions): ScribeController {
     try {
       const decode = options.audioDecoder ?? decodeAudioTo16kMono;
       const pcm16k = await decode(audio);
-      const result = await runtime.transcribeBuffer(pcm16k);
+      ensureNotDestroyed();
+      const activeRuntime = runtime;
+      if (!activeRuntime) {
+        throw createInvalidStateError("TinyASR runtime is not initialized.");
+      }
+      const result = await activeRuntime.transcribeBuffer(pcm16k);
+      ensureNotDestroyed();
       setStatus("ready", {
         partialTranscript: "",
         transcript: result.transcript,
@@ -276,7 +321,12 @@ export function createScribe(options: ScribeOptions): ScribeController {
     if (destroyed) {
       return;
     }
-    const nextStatus: ScribeStatus = isModelLoaded ? "ready" : "idle";
+    const nextStatus: ScribeStatus =
+      state.status === "listening" || state.status === "loading" || state.status === "transcribing"
+        ? state.status
+        : isModelLoaded
+          ? "ready"
+          : "idle";
     setStatus(nextStatus, {
       partialTranscript: "",
       transcript: "",

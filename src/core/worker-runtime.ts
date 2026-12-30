@@ -92,11 +92,16 @@ export function createWorkerTinyAsrRuntime(
         reject,
       });
 
-      const { message, transfer } = buildMessage(id);
-      if (transfer && transfer.length > 0) {
-        activeWorker.postMessage(message, transfer);
-      } else {
-        activeWorker.postMessage(message);
+      try {
+        const { message, transfer } = buildMessage(id);
+        if (transfer && transfer.length > 0) {
+          activeWorker.postMessage(message, transfer);
+        } else {
+          activeWorker.postMessage(message);
+        }
+      } catch (error) {
+        pending.delete(id);
+        reject(error);
       }
     });
   };
@@ -166,10 +171,13 @@ export function createWorkerTinyAsrRuntime(
       }
 
       callbacks = runtimeCallbacks;
-      worker = factory();
-      worker.onmessage = handleMessage;
-      worker.onerror = (event) => {
-        const err = createTranscriptionError(new Error(event.message || "Worker runtime error"));
+      const createdWorker = factory();
+      worker = createdWorker;
+      createdWorker.onmessage = handleMessage;
+      createdWorker.onerror = (event) => {
+        const hasPendingInit = Array.from(pending.values()).some((r) => r.kind === "init");
+        const cause = new Error(event.message || "Worker runtime error");
+        const err = hasPendingInit ? createEngineInitError(cause) : createTranscriptionError(cause);
         rejectAllPending(err);
         callbacks.onError?.(err);
       };
@@ -179,17 +187,27 @@ export function createWorkerTinyAsrRuntime(
         transfer.push(params.vad);
       }
 
-      await sendRequest<void>("init", (id) => ({
-        message: {
-          type: "init",
-          id,
-          wasm: params.wasm,
-          model: params.model,
-          vad: params.vad,
-          language: params.language,
-        },
-        transfer,
-      }));
+      try {
+        await sendRequest<void>("init", (id) => ({
+          message: {
+            type: "init",
+            id,
+            wasm: params.wasm,
+            model: params.model,
+            vad: params.vad,
+            language: params.language,
+          },
+          transfer,
+        }));
+      } catch (error) {
+        if (worker === createdWorker) {
+          createdWorker.onmessage = null;
+          createdWorker.onerror = null;
+          createdWorker.terminate();
+          worker = null;
+        }
+        throw error;
+      }
     },
 
     async startStream(): Promise<void> {

@@ -47,7 +47,7 @@ flowchart LR
    - `resampleTo16kMono(input: Float32Array, sourceSampleRate: number): Float32Array` — pure, deterministic linear resampler to 16,000 Hz mono PCM.
    - `mixToMono(channels: readonly Float32Array[]): Float32Array` — averages multi-channel audio buffers into mono.
    - `decodeAudioTo16kMono(input: Blob | ArrayBuffer | Float32Array, audioContextFactory?): Promise<Float32Array>` — passes `Float32Array` through directly (assumed 16 kHz mono) and decodes `Blob`/`ArrayBuffer` via `AudioContext.decodeAudioData`.
-   - `MicCapture` — requests microphone via `navigator.mediaDevices.getUserMedia({ audio: true })`, connects to `AudioContext` (preferring `AudioWorkletNode` with graceful fallback), downsamples to 16 kHz mono chunks, and guarantees all `MediaStreamTrack`s and `AudioContext` are stopped/closed on `stop()` or error.
+   - `MicCapture` — requests microphone via `navigator.mediaDevices.getUserMedia({ audio: true })`, connects to `AudioContext` (`ScriptProcessorNode` in v0.1, with `AudioWorkletNode` upgrade planned), downsamples to 16 kHz mono chunks, and guarantees all `MediaStreamTrack`s and `AudioContext` are stopped/closed on `stop()` or error.
 5. **`worker-runtime.ts`**:
    - Default `TinyAsrRuntime` implementation communicating with a Web Worker over a typed postMessage protocol (`init`, `start`, `push`, `stop`, `transcribe`, `dispose` <-> `ready`, `partial`, `final`, `error`).
    - Supports transferring `Float32Array.buffer` (`Transferable`) to avoid main-thread audio copy overhead.

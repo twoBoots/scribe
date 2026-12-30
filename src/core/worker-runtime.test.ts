@@ -146,12 +146,43 @@ describe("WorkerTinyAsrRuntime", () => {
 
     await expect(initPromise).rejects.toBeInstanceOf(ScribeError);
     expect(onError).toHaveBeenCalledTimes(1);
+    expect(worker.terminated).toBe(true);
 
-    // Worker crash rejects subsequent pending requests
-    const txPromise = runtime.transcribeBuffer(new Float32Array([0.1]));
-    worker.emitError("Worker crashed");
-    await expect(txPromise).rejects.toBeInstanceOf(ScribeError);
+    // Worker crash during active session rejects pending requests with TRANSCRIPTION_FAILED
+    const worker2 = new MockWorker();
+    const runtime2 = createWorkerTinyAsrRuntime({
+      workerFactory: () => worker2 as unknown as Worker,
+    });
+    const init2 = runtime2.init(
+      { wasm: new ArrayBuffer(4), model: new ArrayBuffer(4) },
+      { onError },
+    );
+    worker2.emitMessage({ type: "ready", id: getRequestId(worker2.posted[0]!.message) });
+    await init2;
+
+    const txPromise = runtime2.transcribeBuffer(new Float32Array([0.1]));
+    worker2.emitError("Worker crashed");
+    await expect(txPromise).rejects.toMatchObject({
+      name: "ScribeError",
+      code: "TRANSCRIPTION_FAILED",
+    });
     expect(onError).toHaveBeenCalledTimes(2);
+  });
+
+  it("should classify worker.onerror during init() as ENGINE_INIT_FAILED and terminate worker", async () => {
+    const worker = new MockWorker();
+    const runtime = createWorkerTinyAsrRuntime({
+      workerFactory: () => worker as unknown as Worker,
+    });
+
+    const initPromise = runtime.init({ wasm: new ArrayBuffer(4), model: new ArrayBuffer(4) }, {});
+    worker.emitError("Failed to load worker script");
+
+    await expect(initPromise).rejects.toMatchObject({
+      name: "ScribeError",
+      code: "ENGINE_INIT_FAILED",
+    });
+    expect(worker.terminated).toBe(true);
   });
 
   it("should terminate worker and reject pending calls on dispose", async () => {

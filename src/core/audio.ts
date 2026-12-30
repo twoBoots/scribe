@@ -67,6 +67,9 @@ export function resampleTo16kMono(input: Float32Array, sourceSampleRate: number)
   if (input.length === 0) {
     return new Float32Array(0);
   }
+  if (!Number.isFinite(sourceSampleRate) || sourceSampleRate <= 0) {
+    throw new RangeError(`Invalid sourceSampleRate: ${sourceSampleRate}`);
+  }
   if (sourceSampleRate === TARGET_SAMPLE_RATE) {
     return new Float32Array(input);
   }
@@ -93,7 +96,7 @@ export async function decodeAudioTo16kMono(
   audioContextFactory?: () => AudioContext,
 ): Promise<Float32Array> {
   if (input instanceof Float32Array) {
-    return input;
+    return new Float32Array(input);
   }
 
   const factory = audioContextFactory ?? getDefaultAudioContextFactory();
@@ -125,8 +128,10 @@ export function createMicCapture(options: MicCaptureOptions = {}): MicCaptureCon
   let context: AudioContext | null = null;
   let source: MediaStreamAudioSourceNode | null = null;
   let processor: ScriptProcessorNode | null = null;
+  let generation = 0;
 
   const cleanup = async (): Promise<void> => {
+    generation += 1;
     if (processor) {
       processor.onaudioprocess = null;
       processor.disconnect();
@@ -164,14 +169,25 @@ export function createMicCapture(options: MicCaptureOptions = {}): MicCaptureCon
         throw createUnsupportedEnvironmentError("AudioContext is unavailable in this environment.");
       }
 
+      const startGeneration = generation;
+      let acquiredStream: MediaStream;
       try {
-        stream = await getUserMedia({ audio: true });
+        acquiredStream = await getUserMedia({ audio: true });
       } catch (error) {
         if (isPermissionDeniedError(error)) {
           throw createPermissionDeniedError(error);
         }
         throw createTranscriptionError(error);
       }
+
+      if (startGeneration !== generation) {
+        for (const track of acquiredStream.getTracks()) {
+          track.stop();
+        }
+        return;
+      }
+
+      stream = acquiredStream;
 
       try {
         context = audioContextFactory();
