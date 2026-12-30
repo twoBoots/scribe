@@ -105,7 +105,12 @@ function allocateAndCopyBytes(exports: ResolvedWasmExports, bytes: Uint8Array): 
   if (ptr <= 0) {
     throw new Error(`TinyASR WASM allocation failed for ${bytes.byteLength} bytes.`);
   }
-  new Uint8Array(exports.memory.buffer, ptr, bytes.byteLength).set(bytes);
+  try {
+    new Uint8Array(exports.memory.buffer, ptr, bytes.byteLength).set(bytes);
+  } catch (error) {
+    exports.free(ptr);
+    throw error;
+  }
   return ptr;
 }
 
@@ -113,8 +118,11 @@ function readCStringAndFree(exports: ResolvedWasmExports, ptr: number): string {
   if (ptr === 0) {
     return "";
   }
+  const view = new Uint8Array(exports.memory.buffer);
+  if (ptr < 0 || ptr >= view.byteLength) {
+    throw new Error(`TinyASR WASM returned an invalid string pointer: ${ptr}.`);
+  }
   try {
-    const view = new Uint8Array(exports.memory.buffer);
     let end = ptr;
     while (end < view.byteLength && view[end] !== 0) {
       end += 1;
@@ -260,13 +268,10 @@ export function createWasmTinyAsrEngine(options: WasmTinyAsrEngineOptions = {}):
           vadPtr = allocateAndCopyBytes(validated, vadBytes);
           const vadStatus = validated.tinyasr_init_vad(createdHandle, vadPtr, vadBytes.byteLength);
           if (vadStatus !== 0) {
-            validated.tinyasr_dispose(createdHandle);
             throw new Error(`TinyASR Silero VAD initialization failed with status ${vadStatus}.`);
           }
         } catch (error) {
-          if (vadPtr === 0) {
-            validated.tinyasr_dispose(createdHandle);
-          }
+          validated.tinyasr_dispose(createdHandle);
           throw error;
         } finally {
           if (vadPtr > 0) {
@@ -310,6 +315,9 @@ export function createWasmTinyAsrEngine(options: WasmTinyAsrEngineOptions = {}):
 
     transcribeBuffer(pcm16k: Float32Array): TranscriptionResult {
       const { exports: activeExports, handle: activeHandle } = ensureInitialized();
+      if (pcm16k.length === 0) {
+        return { transcript: "", segments: [] };
+      }
 
       if (typeof activeExports.tinyasr_transcribe === "function") {
         const pcmBytes = new Uint8Array(pcm16k.buffer, pcm16k.byteOffset, pcm16k.byteLength);

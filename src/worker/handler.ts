@@ -39,7 +39,13 @@ export function createTinyAsrWorkerHandler(
       await previous;
       await task();
     })();
-    queue = current;
+    queue = (async () => {
+      try {
+        await current;
+      } catch {
+        // Keep subsequent queued tasks running even if an earlier task rejected.
+      }
+    })();
     return current;
   };
 

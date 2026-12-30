@@ -316,4 +316,52 @@ describe("createWasmTinyAsrEngine", () => {
     });
     expect(harness.allocated.size).toBe(0);
   });
+
+  it("should dispose engine handle exactly once when tinyasr_init_vad throws or fails on 0-length VAD", async () => {
+    const throwingHarness = createMockWasmHarness({
+      tinyasr_init_vad: vi.fn(() => {
+        throw new Error("wasm trap");
+      }),
+    });
+    const throwingEngine = createWasmTinyAsrEngine({ instantiate: throwingHarness.instantiate });
+
+    await expect(
+      throwingEngine.init({
+        wasm: new ArrayBuffer(4),
+        model: new Uint8Array([1]).buffer,
+        vad: new Uint8Array([2, 3]).buffer,
+      }),
+    ).rejects.toThrow(/wasm trap/);
+    expect(throwingHarness.disposedHandles).toEqual([42]);
+    expect(throwingHarness.allocated.size).toBe(0);
+
+    const zeroLenHarness = createMockWasmHarness({
+      tinyasr_init_vad: vi.fn(() => -1),
+    });
+    const zeroLenEngine = createWasmTinyAsrEngine({ instantiate: zeroLenHarness.instantiate });
+
+    await expect(
+      zeroLenEngine.init({
+        wasm: new ArrayBuffer(4),
+        model: new Uint8Array([1]).buffer,
+        vad: new ArrayBuffer(0),
+      }),
+    ).rejects.toThrow(/VAD initialization failed/i);
+    expect(zeroLenHarness.disposedHandles).toEqual([42]);
+  });
+
+  it("should reject invalid negative or out-of-bounds string pointers and short-circuit 0-length transcribeBuffer", async () => {
+    const harness = createMockWasmHarness({
+      tinyasr_finalize: vi.fn(() => -1),
+    });
+    const engine = createWasmTinyAsrEngine({ instantiate: harness.instantiate });
+    await engine.init({ wasm: new ArrayBuffer(4), model: new Uint8Array([1]).buffer });
+
+    expect(() => engine.stopStream()).toThrow(/invalid string pointer: -1/i);
+    expect(harness.freedStrings).toHaveLength(0);
+
+    const emptyResult = await engine.transcribeBuffer(new Float32Array(0));
+    expect(emptyResult).toEqual({ transcript: "", segments: [] });
+    expect(harness.exports.tinyasr_transcribe).not.toHaveBeenCalled();
+  });
 });

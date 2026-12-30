@@ -320,6 +320,42 @@ describe("createTinyAsrWorkerHandler", () => {
     ]);
   });
 
+  it("should not poison the FIFO queue if postMessage throws on an earlier message", async () => {
+    const messages: WorkerOutboundMessage[] = [];
+    let shouldThrow = true;
+    const engine = createMockEngine();
+    const handler = createTinyAsrWorkerHandler({
+      postMessage: (msg) => {
+        if (shouldThrow) {
+          shouldThrow = false;
+          throw new Error("postMessage failed");
+        }
+        messages.push(msg);
+      },
+      engineFactory: () => engine,
+      decompress: async (buf) => buf,
+    });
+
+    await expect(handler.handleMessage({ type: "start", id: 1 })).rejects.toThrow(
+      /postMessage failed/,
+    );
+
+    await handler.handleMessage({
+      type: "init",
+      id: 2,
+      wasm: new ArrayBuffer(4),
+      model: new ArrayBuffer(4),
+    });
+    await handler.handleMessage({ type: "start", id: 3 });
+    await handler.dispose();
+
+    expect(messages).toEqual([
+      { type: "ready", id: 2 },
+      { type: "ack", id: 3 },
+    ]);
+    expect(engine.dispose).toHaveBeenCalledTimes(1);
+  });
+
   describe("integration with createWorkerTinyAsrRuntime", () => {
     function createBridgedWorker(engine: TinyAsrEngine): Worker {
       let terminated = false;
@@ -380,7 +416,9 @@ describe("createTinyAsrWorkerHandler", () => {
       expect(streamResult.transcript).toBe("hello world");
       expect(bufferResult.transcript).toBe("transcribed audio");
       expect(finals).toHaveLength(2);
-      expect(engine.dispose).toHaveBeenCalledTimes(1);
+      await vi.waitFor(() => {
+        expect(engine.dispose).toHaveBeenCalledTimes(1);
+      });
     });
 
     it("should propagate worker init and transcription errors back to the main-thread runtime", async () => {
