@@ -1,7 +1,7 @@
 {
   "track_id": "tinyasr-worker",
   "type": "feature",
-  "status": "in_progress",
+  "status": "completed",
   "capabilities": [
     "tinyasr-worker"
   ],
