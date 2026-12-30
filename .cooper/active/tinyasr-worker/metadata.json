@@ -1,9 +1,0 @@
-{
-  "track_id": "tinyasr-worker",
-  "type": "feature",
-  "status": "completed",
-  "capabilities": [
-    "tinyasr-worker"
-  ],
-  "created_at": "2026-12-30T10:33:24Z"
-}
