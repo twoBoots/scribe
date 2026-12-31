@@ -1,8 +1,0 @@
-{
-  "track_id": "fix-live-demo-tinyasr-abi",
-  "title": "Fix Live Mode Model Loading & TinyASR WASM ABI",
-  "type": "bugfix",
-  "status": "new",
-  "created_at": "2026-12-31T13:36:00+11:00",
-  "capabilities": ["tinyasr-worker", "docs-site", "browser-demo"]
-}

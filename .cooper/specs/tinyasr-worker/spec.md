@@ -23,6 +23,10 @@ Defines the concrete browser Web Worker runtime (`@twoBoots/scribe/worker`) that
   THEN decompression fails cleanly with a descriptive error message and reports an `error` message carrying the `init` request `id`.
 
 ### WASM Engine Initialization & Optional VAD
+- GIVEN an official TinyASR WASM binary exporting `tinyasr_alloc`, `tinyasr_dealloc`, `tinyasr_load`, `tinyasr_clock`, `tinyasr_session_*`, and `tinyasr_file_*` and requiring `{ env: { now } }` imports
+  WHEN `init`, `start`, `push`, `stop`, and `transcribe` messages are processed
+  THEN the worker instantiates the module with `{ env: { now } }`, loads model and VAD bytes via `tinyasr_load`, streams PCM chunks via `tinyasr_session_*` emitting partial and final transcripts from JSON word events, and transcribes full buffers via `tinyasr_file_*`.
+
 - GIVEN valid `wasm` and `model` buffers (and optional `language` and `vad` buffers)
   WHEN an `init` request message is received
   THEN the WASM module is instantiated, required exports are validated, the model and optional Silero VAD are initialized in WASM linear memory, temporary heap allocations are freed, and a `{ type: 'ready', id }` message is posted.
