@@ -135,6 +135,23 @@ describe("Interactive Demo page and VitePress theme wiring", () => {
     expect(existsSync(resolve(DOCS_DIR, ".vitepress/theme/index.ts"))).toBe(true);
     expect(existsSync(resolve(DOCS_DIR, "components/ScribeDemo.vue"))).toBe(true);
   });
+
+  it("should hide Load Model when ready and render WASM, Model, and VAD status pills in ScribeDemo.vue", () => {
+    const vueSource = readDocFile("components/ScribeDemo.vue");
+    expect(vueSource).toContain('v-if="!state.isReady"');
+    expect(vueSource).toContain("reduceAssetIndicators");
+    expect(vueSource).toContain("createInitialAssetIndicators");
+    expect(vueSource).toContain('data-asset="wasm"');
+    expect(vueSource).toContain('data-asset="model"');
+    expect(vueSource).toContain('data-asset="vad"');
+    expect(vueSource).toContain(":data-asset-status=");
+    expect(vueSource).toContain('[data-asset-status="idle"]');
+    expect(vueSource).toContain('[data-asset-status="loading"]');
+    expect(vueSource).toContain('[data-asset-status="loaded"]');
+    expect(vueSource).toContain('[data-asset-status="error"]');
+    expect(vueSource).toContain('[data-asset-status="skipped"]');
+    expect(vueSource).not.toContain("\u2014");
+  });
 });
 
 function makeScribeState(overrides: Partial<ScribeState> = {}): ScribeState {

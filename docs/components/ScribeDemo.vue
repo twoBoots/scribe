@@ -5,11 +5,24 @@ import {
   DEFAULT_LIVE_MODEL_URL,
   DEFAULT_LIVE_VAD_URL,
   DEFAULT_LIVE_WASM_URL,
+  createInitialAssetIndicators,
   createLiveDemoScribe,
   createSimulatedDemoScribe,
+  reduceAssetIndicators,
+  type AssetIndicatorUrls,
+  type AssetIndicators,
+  type AssetLoadStatus,
 } from "./demo-controller.js";
 
 type DemoMode = "simulated" | "live";
+
+const ASSET_STATUS_LABELS: Record<AssetLoadStatus, string> = {
+  idle: "Idle",
+  loading: "Loading",
+  loaded: "Loaded",
+  error: "Error",
+  skipped: "Skipped",
+};
 
 const mode = ref<DemoMode>("simulated");
 const wasmUrl = ref(DEFAULT_LIVE_WASM_URL);
@@ -29,6 +42,21 @@ const state = ref<ScribeState>({
   segments: [],
   error: null,
 });
+const assetIndicators = ref<AssetIndicators>(createInitialAssetIndicators(false));
+
+function getActiveAssetUrls(): AssetIndicatorUrls {
+  if (mode.value === "simulated") {
+    return {
+      wasmUrl: "https://demo.local/tinyasr.wasm",
+      modelUrl: "https://demo.local/tinyasr-model.bin",
+    };
+  }
+  return {
+    wasmUrl: wasmUrl.value.trim(),
+    modelUrl: modelUrl.value.trim(),
+    vadUrl: vadUrl.value.trim() || undefined,
+  };
+}
 
 let controller: ScribeController | null = null;
 let unsubscribe: (() => void) | null = null;
@@ -45,10 +73,18 @@ async function teardownController(): Promise<void> {
 }
 
 function attachController(next: ScribeController): void {
+  const urls = getActiveAssetUrls();
+  const hasVad = Boolean(urls.vadUrl);
   controller = next;
   state.value = next.getState();
+  assetIndicators.value = reduceAssetIndicators(
+    createInitialAssetIndicators(hasVad),
+    state.value,
+    urls,
+  );
   unsubscribe = next.subscribe((snapshot) => {
     state.value = snapshot;
+    assetIndicators.value = reduceAssetIndicators(assetIndicators.value, snapshot, urls);
   });
 }
 
@@ -224,10 +260,44 @@ onBeforeUnmount(() => {
     <div class="scribe-demo-status">
       <span class="scribe-badge" :data-status="state.status">{{ state.status }}</span>
       <span v-if="progressLabel" class="scribe-progress">{{ progressLabel }}</span>
+      <div class="scribe-asset-indicators" role="status" aria-live="polite" aria-label="Asset load status">
+        <span
+          class="scribe-asset-pill"
+          data-asset="wasm"
+          :data-asset-status="assetIndicators.wasm"
+          :aria-label="`WASM: ${ASSET_STATUS_LABELS[assetIndicators.wasm]}`"
+        >
+          <span class="scribe-asset-dot" aria-hidden="true"></span>
+          WASM: {{ ASSET_STATUS_LABELS[assetIndicators.wasm] }}
+        </span>
+        <span
+          class="scribe-asset-pill"
+          data-asset="model"
+          :data-asset-status="assetIndicators.model"
+          :aria-label="`Model: ${ASSET_STATUS_LABELS[assetIndicators.model]}`"
+        >
+          <span class="scribe-asset-dot" aria-hidden="true"></span>
+          Model: {{ ASSET_STATUS_LABELS[assetIndicators.model] }}
+        </span>
+        <span
+          class="scribe-asset-pill"
+          data-asset="vad"
+          :data-asset-status="assetIndicators.vad"
+          :aria-label="`VAD: ${ASSET_STATUS_LABELS[assetIndicators.vad]}`"
+        >
+          <span class="scribe-asset-dot" aria-hidden="true"></span>
+          VAD: {{ ASSET_STATUS_LABELS[assetIndicators.vad] }}
+        </span>
+      </div>
     </div>
 
     <div class="scribe-demo-actions">
-      <button type="button" :disabled="state.isLoading || state.isListening" @click="handleLoad">
+      <button
+        v-if="!state.isReady"
+        type="button"
+        :disabled="state.isLoading || state.isListening"
+        @click="handleLoad"
+      >
         Load Model
       </button>
       <button type="button" :disabled="state.isLoading" @click="handleToggleRecording">
@@ -320,9 +390,86 @@ onBeforeUnmount(() => {
 
 .scribe-demo-status {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   margin-bottom: 12px;
+}
+
+.scribe-asset-indicators {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.scribe-asset-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-2);
+}
+
+.scribe-asset-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.scribe-asset-pill[data-asset-status="idle"] {
+  border-color: var(--vp-c-divider);
+  color: var(--vp-c-text-2);
+}
+
+.scribe-asset-pill[data-asset-status="idle"] .scribe-asset-dot {
+  background: #9ca3af;
+}
+
+.scribe-asset-pill[data-asset-status="loading"] {
+  border-color: #d97706;
+  background: rgba(245, 158, 11, 0.12);
+  color: #b45309;
+}
+
+.scribe-asset-pill[data-asset-status="loading"] .scribe-asset-dot {
+  background: #f59e0b;
+}
+
+.scribe-asset-pill[data-asset-status="loaded"] {
+  border-color: #16a34a;
+  background: rgba(34, 197, 94, 0.12);
+  color: #15803d;
+}
+
+.scribe-asset-pill[data-asset-status="loaded"] .scribe-asset-dot {
+  background: #22c55e;
+}
+
+.scribe-asset-pill[data-asset-status="error"] {
+  border-color: #dc2626;
+  background: rgba(239, 68, 68, 0.12);
+  color: #b91c1c;
+}
+
+.scribe-asset-pill[data-asset-status="error"] .scribe-asset-dot {
+  background: #ef4444;
+}
+
+.scribe-asset-pill[data-asset-status="skipped"] {
+  border-style: dashed;
+  border-color: var(--vp-c-divider);
+  color: var(--vp-c-text-3);
+  opacity: 0.85;
+}
+
+.scribe-asset-pill[data-asset-status="skipped"] .scribe-asset-dot {
+  background: #9ca3af;
 }
 
 .scribe-badge {
