@@ -1,0 +1,21 @@
+# Implementation Plan: Demo Asset Load Indicators & Load Button Visibility (`demo-asset-indicators`)
+
+## Phase 1: Pure Asset Indicator Reducer & VitePress Interactive Demo
+
+- [ ] Task: Asset Load Indicator Reducer (`docs/components/demo-controller.ts`)
+  - [ ] Sub-task: Write unit tests in `docs/__tests__/demo.test.ts` covering `idle`, `loading` (`wasm` -> `model` -> `vad`), `loaded`, `error` (`ASSET_LOAD_FAILED` URL match, `ENGINE_INIT_FAILED`, and runtime error preservation), and `skipped` when `vadUrl` is blank (Red)
+  - [ ] Sub-task: Implement `createInitialAssetIndicators` and `reduceAssetIndicators` in `docs/components/demo-controller.ts` (Green)
+  - [ ] Sub-task: Refactor & verify strict types and >80% coverage (Refactor)
+- [ ] Task: VitePress Interactive Demo UI (`docs/components/ScribeDemo.vue`)
+  - [ ] Sub-task: Hide **Load Model** button when `state.isReady` is `true` and reappear on URL/mode rebuild
+  - [ ] Sub-task: Render colour-coded `WASM`, `Model`, and `VAD` status pills (`idle`, `loading`, `loaded`, `error`, `skipped`) with accessible labels and CSS colour states
+  - [ ] Sub-task: Verify `npm run docs:build` and `docs/__tests__/demo.test.ts` pass
+- [ ] Task: Phase 1 Verification & Checkpoint
+
+## Phase 2: Standalone Browser Playground (`demo/`)
+
+- [ ] Task: Playground Asset Indicator State & Load Button Visibility (`demo/src/controller.ts`, `demo/src/view.ts`, `demo/index.html`, `demo/styles.css`)
+  - [ ] Sub-task: Write unit tests in `demo/src/controller.test.ts` and `demo/src/view.test.ts` verifying `state.assets` transitions, `loadBtn.hidden = true` when `isReady`, button reappearance on `updateConfig()`/`clearCache()`, and `data-asset-status` pill rendering (Red)
+  - [ ] Sub-task: Wire `assets: AssetIndicators` into `DemoController`, hide `loadBtn` when `isReady` in `demo/src/view.ts`, add `asset-wasm`/`asset-model`/`asset-vad` pills in `demo/index.html`, and style colour states in `demo/styles.css` (Green)
+  - [ ] Sub-task: Refactor, run full suite (`lint`, `format:check`, `typecheck`, `CI=true npm run test:coverage`, `build`, `build:demo`, `docs:build`), and verify `speak-like-me` copy compliance (Refactor)
+- [ ] Task: Phase 2 Verification & Checkpoint
