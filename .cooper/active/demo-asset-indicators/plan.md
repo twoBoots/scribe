@@ -14,8 +14,8 @@
 
 ## Phase 2: Standalone Browser Playground (`demo/`)
 
-- [~] Task: Playground Asset Indicator State & Load Button Visibility (`demo/src/controller.ts`, `demo/src/view.ts`, `demo/index.html`, `demo/styles.css`)
-  - [ ] Sub-task: Write unit tests in `demo/src/controller.test.ts` and `demo/src/view.test.ts` verifying `state.assets` transitions, `loadBtn.hidden = true` when `isReady`, button reappearance on `updateConfig()`/`clearCache()`, and `data-asset-status` pill rendering (Red)
-  - [ ] Sub-task: Wire `assets: AssetIndicators` into `DemoController`, hide `loadBtn` when `isReady` in `demo/src/view.ts`, add `asset-wasm`/`asset-model`/`asset-vad` pills in `demo/index.html`, and style colour states in `demo/styles.css` (Green)
-  - [ ] Sub-task: Refactor, run full suite (`lint`, `format:check`, `typecheck`, `CI=true npm run test:coverage`, `build`, `build:demo`, `docs:build`), and verify `speak-like-me` copy compliance (Refactor)
-- [ ] Task: Phase 2 Verification & Checkpoint
+- [x] Task: Playground Asset Indicator State & Load Button Visibility (`demo/src/controller.ts`, `demo/src/view.ts`, `demo/index.html`, `demo/styles.css`) (8d4ebc6)
+  - [x] Sub-task: Write unit tests in `demo/src/controller.test.ts` and `demo/src/view.test.ts` verifying `state.assets` transitions, `loadBtn.hidden = true` when `isReady`, button reappearance on `updateConfig()`/`clearCache()`, and `data-asset-status` pill rendering (Red)
+  - [x] Sub-task: Wire `assets: AssetIndicators` into `DemoController`, hide `loadBtn` when `isReady` in `demo/src/view.ts`, add `asset-wasm`/`asset-model`/`asset-vad` pills in `demo/index.html`, and style colour states in `demo/styles.css` (Green)
+  - [x] Sub-task: Refactor, run full suite (`lint`, `format:check`, `typecheck`, `CI=true npm run test:coverage`, `build`, `build:demo`, `docs:build`), and verify `speak-like-me` copy compliance (Refactor)
+- [x] Task: Phase 2 Verification & Checkpoint [checkpoint: cbb1ced]
