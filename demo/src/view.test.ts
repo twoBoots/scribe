@@ -56,6 +56,7 @@ function createFakeDom(): { root: ViewRoot; elements: Record<string, FakeElement
     "file-input",
     "transcribe-btn",
     "reset-btn",
+    "full-events-toggle",
     "clear-cache-btn",
     "status-badge",
     "progress-bar",
@@ -67,6 +68,9 @@ function createFakeDom(): { root: ViewRoot; elements: Record<string, FakeElement
     "asset-vad",
     "partial-output",
     "final-output",
+    "history-output",
+    "events-panel",
+    "events-output",
     "segments-output",
     "error-banner",
     "error-title",
@@ -140,11 +144,23 @@ describe("demo view", () => {
       expect(elements["record-btn"]?.textContent).toBe("Start recording");
     });
     expect(elements["final-output"]?.textContent).toContain("Testing");
+    expect(elements["history-output"]?.textContent).toContain("Testing");
     expect(elements["segments-output"]?.textContent).toContain("[0.0s - ");
+    expect(elements["events-panel"]?.hidden).toBe(true);
+
+    // Toggle full model & VAD events view
+    if (elements["full-events-toggle"]) {
+      elements["full-events-toggle"].checked = true;
+      elements["full-events-toggle"].dispatch("change");
+    }
+    expect(elements["events-panel"]?.hidden).toBe(false);
+    expect(elements["events-output"]?.textContent).toContain("Partial | model");
 
     // Reset transcript
     elements["reset-btn"]?.dispatch("click");
     expect(elements["final-output"]?.textContent).toBe("No transcript yet.");
+    expect(elements["history-output"]?.textContent).toBe("No completed sentences yet.");
+    expect(elements["events-output"]?.textContent).toBe("No model or VAD events yet.");
     expect(elements["segments-output"]?.textContent).toBe("No segments yet.");
 
     dispose();

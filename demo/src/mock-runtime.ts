@@ -4,6 +4,7 @@ import {
   createTranscriptionError,
   type MicCaptureController,
   type ScribeAudioInput,
+  type ScribeTranscriptEventPayload,
   type TinyAsrRuntime,
   type TinyAsrRuntimeCallbacks,
   type TinyAsrRuntimeInitParams,
@@ -120,8 +121,32 @@ export function createMockScribeHarness(options: MockHarnessOptions = {}): MockS
         const phrase =
           STREAM_PHRASES[Math.min(chunkIndex, STREAM_PHRASES.length - 1)] ??
           DEFAULT_FINAL_TRANSCRIPT;
+        const step = chunkIndex;
         chunkIndex += 1;
         lastPartial = phrase;
+
+        if (callbacks.onEvent) {
+          let event: ScribeTranscriptEventPayload;
+          if (step === 1) {
+            event = {
+              kind: "commit",
+              source: "vad",
+              text: `${phrase}.`,
+              segments: [{ text: `${phrase}.`, startMs: 0, endMs: 700, isFinal: true }],
+            };
+          } else if (step === 2) {
+            event = {
+              kind: "replace",
+              source: "model",
+              text: phrase,
+              segments: [{ text: phrase, startMs: 0, endMs: 1100, isFinal: true }],
+            };
+          } else {
+            event = { kind: "partial", source: "model", text: phrase };
+          }
+          callbacks.onEvent(event);
+          return;
+        }
         callbacks.onPartial?.(phrase);
       },
       async stopStream(): Promise<TranscriptionResult> {
