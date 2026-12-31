@@ -5,11 +5,13 @@ import type {
   ScribeController,
   ScribeOptions,
   ScribeState,
+  ScribeTranscriptEvent,
   TranscriptSegment,
   TranscriptionResult,
 } from "../core/types.js";
 
 const EMPTY_SEGMENTS: readonly TranscriptSegment[] = Object.freeze([]);
+const EMPTY_EVENTS: readonly ScribeTranscriptEvent[] = Object.freeze([]);
 
 const SERVER_SNAPSHOT: ScribeState = Object.freeze({
   status: "idle",
@@ -20,6 +22,7 @@ const SERVER_SNAPSHOT: ScribeState = Object.freeze({
   partialTranscript: "",
   transcript: "",
   segments: EMPTY_SEGMENTS as TranscriptSegment[],
+  events: EMPTY_EVENTS as ScribeTranscriptEvent[],
   error: null,
 });
 

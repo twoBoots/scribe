@@ -38,6 +38,8 @@ function createMockRuntime(overrides: Partial<TinyAsrRuntime> = {}) {
     pushedChunks,
     emitPartial: (text: string) => callbacks.onPartial?.(text),
     emitFinal: (result: TranscriptionResult) => callbacks.onFinal?.(result),
+    emitEvent: (event: Parameters<NonNullable<TinyAsrRuntimeCallbacks["onEvent"]>>[0]) =>
+      callbacks.onEvent?.(event),
     emitError: (err: Error) => callbacks.onError?.(err),
   };
 }
@@ -321,5 +323,89 @@ describe("createScribe", () => {
     scribe2.reset();
     expect(scribe2.getState().status).toBe("listening");
     await scribe2.destroy();
+  });
+
+  it("should record typed partial, commit, replace, and final events incrementally and clear events on reset()", async () => {
+    const mockRuntime = createMockRuntime();
+    const mockMic = createMockMicCapture();
+    const scribe = createScribe({
+      wasmUrl: "https://cdn.example.com/tinyasr.wasm",
+      modelUrl: "https://cdn.example.com/en.tzf.gz",
+      cache: false,
+      fetcher: createOkFetcher(),
+      runtimeFactory: () => mockRuntime.runtime,
+      micCaptureFactory: () => mockMic.mic,
+    });
+
+    expect(scribe.getState().events).toEqual([]);
+
+    await scribe.start();
+
+    mockRuntime.emitEvent({ kind: "partial", source: "model", text: "Testing long" });
+    expect(scribe.getState().partialTranscript).toBe("Testing long");
+    expect(scribe.getState().events).toHaveLength(1);
+    expect(scribe.getState().events[0]).toMatchObject({
+      id: 1,
+      kind: "partial",
+      source: "model",
+      text: "Testing long",
+    });
+    expect(typeof scribe.getState().events[0]?.timestampMs).toBe("number");
+
+    mockRuntime.emitEvent({
+      kind: "commit",
+      source: "vad",
+      text: "Testing long listen.",
+      segments: [{ text: "Testing long listen.", startMs: 0, endMs: 800, isFinal: true }],
+    });
+    expect(scribe.getState().partialTranscript).toBe("");
+    expect(scribe.getState().transcript).toBe("Testing long listen.");
+    expect(scribe.getState().segments).toEqual([
+      { text: "Testing long listen.", startMs: 0, endMs: 800, isFinal: true },
+    ]);
+    expect(scribe.getState().events).toHaveLength(2);
+    expect(scribe.getState().events[1]?.id).toBe(2);
+
+    mockRuntime.emitEvent({
+      kind: "commit",
+      source: "vad",
+      text: "Second sentence.",
+      segments: [{ text: "Second sentence.", startMs: 900, endMs: 1600, isFinal: true }],
+    });
+    expect(scribe.getState().transcript).toBe("Testing long listen. Second sentence.");
+    expect(scribe.getState().segments).toHaveLength(2);
+
+    mockRuntime.emitEvent({
+      kind: "replace",
+      source: "model",
+      text: "Testing long listen, second sentence.",
+      segments: [
+        { text: "Testing long listen, second sentence.", startMs: 0, endMs: 1600, isFinal: true },
+      ],
+    });
+    expect(scribe.getState().partialTranscript).toBe("");
+    expect(scribe.getState().transcript).toBe("Testing long listen, second sentence.");
+    expect(scribe.getState().segments).toEqual([
+      { text: "Testing long listen, second sentence.", startMs: 0, endMs: 1600, isFinal: true },
+    ]);
+    expect(scribe.getState().events).toHaveLength(4);
+    expect(scribe.getState().events[3]).toMatchObject({
+      id: 4,
+      kind: "replace",
+      source: "model",
+    });
+
+    await scribe.stop();
+    expect(scribe.getState().events).toHaveLength(5);
+    expect(scribe.getState().events[4]).toMatchObject({
+      id: 5,
+      kind: "final",
+      source: "model",
+      text: "hello world",
+    });
+
+    scribe.reset();
+    expect(scribe.getState().events).toEqual([]);
+    await scribe.destroy();
   });
 });

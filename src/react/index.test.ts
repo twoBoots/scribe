@@ -40,6 +40,7 @@ describe("react-adapter entrypoint", () => {
       partialTranscript: "",
       transcript: "",
       segments,
+      events: [],
       error: null,
     };
     const errorLike: ScribeErrorLike | null = state.error;

@@ -40,6 +40,8 @@ function createMockRuntime(overrides: Partial<TinyAsrRuntime> = {}) {
     pushedChunks,
     emitPartial: (text: string) => callbacks.onPartial?.(text),
     emitFinal: (result: TranscriptionResult) => callbacks.onFinal?.(result),
+    emitEvent: (event: Parameters<NonNullable<TinyAsrRuntimeCallbacks["onEvent"]>>[0]) =>
+      callbacks.onEvent?.(event),
     emitError: (err: Error) => callbacks.onError?.(err),
   };
 }
@@ -90,6 +92,7 @@ describe("useScribe", () => {
     expect(scribe.partialTranscript.value).toBe("");
     expect(scribe.transcript.value).toBe("");
     expect(scribe.segments.value).toEqual([]);
+    expect(scribe.events.value).toEqual([]);
     expect(scribe.error.value).toBeNull();
 
     expect(isReadonly(scribe.status)).toBe(true);
@@ -100,6 +103,7 @@ describe("useScribe", () => {
     expect(isReadonly(scribe.partialTranscript)).toBe(true);
     expect(isReadonly(scribe.transcript)).toBe(true);
     expect(isReadonly(scribe.segments)).toBe(true);
+    expect(isReadonly(scribe.events)).toBe(true);
     expect(isReadonly(scribe.error)).toBe(true);
 
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -159,6 +163,19 @@ describe("useScribe", () => {
     mockRuntime.emitPartial("hel");
     expect(scribe.partialTranscript.value).toBe("hel");
 
+    mockRuntime.emitEvent({
+      kind: "commit",
+      source: "vad",
+      text: "hello vue commit",
+      segments: [{ text: "hello vue commit", startMs: 0, endMs: 300, isFinal: true }],
+    });
+    expect(scribe.events.value).toHaveLength(1);
+    expect(scribe.events.value[0]).toMatchObject({
+      kind: "commit",
+      source: "vad",
+      text: "hello vue commit",
+    });
+
     mockRuntime.emitFinal({
       transcript: "hello partial final",
       segments: [{ text: "hello partial final", startMs: 0, endMs: 400, isFinal: true }],
@@ -189,6 +206,7 @@ describe("useScribe", () => {
     expect(scribe.transcript.value).toBe("");
     expect(scribe.partialTranscript.value).toBe("");
     expect(scribe.segments.value).toEqual([]);
+    expect(scribe.events.value).toEqual([]);
     expect(scribe.error.value).toBeNull();
     expect(scribe.status.value).toBe("ready");
 
