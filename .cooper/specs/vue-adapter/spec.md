@@ -23,6 +23,10 @@ Defines the idiomatic Vue 3 composable (`useScribe`) exported from `@twoBoots/sc
   WHEN any destructured method is invoked
   THEN it delegates directly to the underlying `ScribeController` with identical arguments, return values, and error semantics.
 
+- GIVEN an initialized `useScribe` instance
+  WHEN `setContext(context)`, `start({ context })`, or `transcribe(audio, { context })` is invoked (directly or after destructuring)
+  THEN it delegates directly to the underlying `ScribeController` with identical arguments, return values, and error semantics.
+
 ### Automatic Scope Teardown & Manual Cleanup
 - GIVEN `useScribe(options)` is called inside an active Vue effect scope (such as a component `setup()` or `effectScope()`)
   WHEN the effect scope is disposed

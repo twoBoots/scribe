@@ -158,13 +158,25 @@ export function createTinyAsrWorkerHandler(
 
     if (message.type === "start") {
       try {
-        await engine.startStream();
+        await engine.startStream(message.context);
         isStreaming = true;
         lastPartial = "";
         postMessage({ type: "ack", id: message.id });
       } catch (error) {
         isStreaming = false;
         lastPartial = "";
+        postMessage({ type: "error", id: message.id, message: toErrorMessage(error) });
+      }
+      return;
+    }
+
+    if (message.type === "setContext") {
+      try {
+        if (isStreaming) {
+          await engine.setContext?.(message.context);
+        }
+        postMessage({ type: "ack", id: message.id });
+      } catch (error) {
         postMessage({ type: "error", id: message.id, message: toErrorMessage(error) });
       }
       return;
@@ -212,7 +224,7 @@ export function createTinyAsrWorkerHandler(
 
     if (message.type === "transcribe") {
       try {
-        const result = await engine.transcribeBuffer(message.pcm16k);
+        const result = await engine.transcribeBuffer(message.pcm16k, message.context);
         postMessage({ type: "final", id: message.id, result });
       } catch (error) {
         postMessage({ type: "error", id: message.id, message: toErrorMessage(error) });

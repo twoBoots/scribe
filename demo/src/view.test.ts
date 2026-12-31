@@ -58,6 +58,14 @@ function createFakeDom(): { root: ViewRoot; elements: Record<string, FakeElement
     "reset-btn",
     "full-events-toggle",
     "clear-cache-btn",
+    "context-title",
+    "context-description",
+    "context-caption",
+    "context-score",
+    "apply-context-btn",
+    "clear-context-btn",
+    "context-summary",
+    "context-error",
     "status-badge",
     "progress-bar",
     "progress-text",
@@ -217,6 +225,69 @@ describe("demo view", () => {
     expect(elements["cache-wasm"]?.textContent).toBe("Idle");
     expect(elements["load-btn"]?.hidden).toBe(false);
     expect(elements["asset-wasm"]?.getAttribute("data-asset-status")).toBe("idle");
+
+    dispose();
+    await controller.destroy();
+  });
+
+  it("should apply, validate, and clear context biasing before and during live listening", async () => {
+    const { root, elements } = createFakeDom();
+    const controller = createDemoController({
+      initialConfig: { mode: "mock", cacheEnabled: false },
+      mockOptions: { chunkDelayMs: 0, micIntervalMs: 5 },
+    });
+
+    const dispose = mountDemoView(root, controller);
+    expect(elements["context-summary"]?.textContent).toBe("Context biasing: off");
+
+    // Invalid score shows inline error without mutating active context
+    if (elements["context-title"] && elements["context-score"]) {
+      elements["context-title"].value = "twoBoots Scribe";
+      elements["context-score"].value = "-2";
+    }
+    elements["apply-context-btn"]?.dispatch("click");
+    expect(elements["context-error"]?.hidden).toBe(false);
+    expect(elements["context-error"]?.textContent).toContain("non-negative");
+    expect(controller.getState().context).toBeNull();
+
+    // Valid context before listening updates summary and clears error
+    if (elements["context-score"] && elements["context-description"]) {
+      elements["context-score"].value = "1.8";
+      elements["context-description"].value = "TinyASR WebAssembly";
+    }
+    elements["apply-context-btn"]?.dispatch("click");
+    await vi.waitFor(() => {
+      expect(elements["context-summary"]?.textContent).toBe(
+        "Active: title, description (score 1.8)",
+      );
+    });
+    expect(elements["context-error"]?.hidden).toBe(true);
+
+    // Start recording and update context live without stopping listening
+    elements["record-btn"]?.dispatch("click");
+    await vi.waitFor(() => {
+      expect(controller.getState().scribe.isListening).toBe(true);
+    });
+
+    if (elements["context-caption"]) {
+      elements["context-caption"].value = "Live session";
+    }
+    elements["apply-context-btn"]?.dispatch("click");
+    await vi.waitFor(() => {
+      expect(elements["context-summary"]?.textContent).toBe(
+        "Active: title, description, caption (score 1.8)",
+      );
+    });
+    expect(controller.getState().scribe.isListening).toBe(true);
+
+    // Clear context resets inputs and active context while remaining listening
+    elements["clear-context-btn"]?.dispatch("click");
+    await vi.waitFor(() => {
+      expect(elements["context-summary"]?.textContent).toBe("Context biasing: off");
+    });
+    expect(elements["context-title"]?.value).toBe("");
+    expect(controller.getState().context).toBeNull();
+    expect(controller.getState().scribe.isListening).toBe(true);
 
     dispose();
     await controller.destroy();

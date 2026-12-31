@@ -12,4 +12,5 @@
 
 ## Testing
 - Follow Test-Driven Development (TDD): Red -> Green -> Refactor.
+- Colocate unit test files beside the source files they test (`<name>.test.ts`), never in `__tests__/` subdirectories.
 - Group unit tests using `describe` blocks and clearly describe test scenarios with `it('should ...')`.

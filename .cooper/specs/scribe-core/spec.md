@@ -51,6 +51,18 @@ Defines the framework-agnostic browser speech-to-text core (`createScribe`) for 
   WHEN `start()` is called
   THEN no orphaned media tracks or audio contexts remain open, the controller transitions to `status: 'error'` with a `ScribeError` carrying code `PERMISSION_DENIED`, and `start()` rejects.
 
+- GIVEN a controller configured with `options.context` or invoked with `start({ context })`
+  WHEN `start()` initializes the runtime stream
+  THEN the effective `ScribeContext` (per-call override if provided, otherwise the controller's active context) is forwarded to `runtime.startStream(context)`.
+
+- GIVEN an active listening session
+  WHEN `setContext(context)` is called with a `ScribeContext` or `null`
+  THEN the controller updates its active context and immediately forwards it to `runtime.setContext(context)` so biasing updates or clears without restarting microphone capture.
+
+- GIVEN an idle or ready controller (not currently listening)
+  WHEN `setContext(context)` is called with a `ScribeContext` or `null`
+  THEN the controller stores the updated active context for subsequent `start()` and `transcribe()` calls and resolves cleanly.
+
 ### Audio File & Buffer Transcription
 - GIVEN a `Blob`, `ArrayBuffer`, or 16 kHz mono `Float32Array` audio input
   WHEN `transcribe(audio)` is called
@@ -59,6 +71,10 @@ Defines the framework-agnostic browser speech-to-text core (`createScribe`) for 
 - GIVEN an idle (unloaded) controller
   WHEN `transcribe(audio)` is called
   THEN the controller automatically runs `load()` before transcribing.
+
+- GIVEN a controller configured with `options.context` or invoked with `transcribe(audio, { context })`
+  WHEN `transcribe()` invokes the runtime
+  THEN the effective `ScribeContext` (per-call override if provided, otherwise the controller's active context) is forwarded to `runtime.transcribeBuffer(pcm16k, context)`.
 
 ### Environment Safety, State & Cleanup
 - GIVEN a non-browser or unsupported environment (such as SSR without `Worker` or `navigator.mediaDevices`)
@@ -76,3 +92,7 @@ Defines the framework-agnostic browser speech-to-text core (`createScribe`) for 
 - GIVEN a controller in any state (including loading or listening)
   WHEN `destroy()` is called
   THEN active microphone capture is stopped, in-flight loads are aborted, the runtime/worker is disposed, and subsequent lifecycle calls reject with `ScribeError` code `INVALID_STATE`.
+
+- GIVEN a destroyed controller
+  WHEN `setContext(context)` is called
+  THEN the call rejects with a `ScribeError` carrying code `INVALID_STATE`.

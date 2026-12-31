@@ -28,6 +28,7 @@ export default defineConfig({
         items: [
           { text: "Getting Started", link: "/guide/getting-started" },
           { text: "TinyASR Assets & Caching", link: "/guide/assets-and-caching" },
+          { text: "Context Biasing", link: "/guide/context-biasing" },
         ],
       },
       {

@@ -261,4 +261,49 @@ describe("WorkerTinyAsrRuntime", () => {
       segments: [{ text: "First sentence.", startMs: 0, endMs: 900, isFinal: true }],
     });
   });
+
+  it("should forward context payloads on startStream, setContext, and transcribeBuffer", async () => {
+    const worker = new MockWorker();
+    const runtime = createWorkerTinyAsrRuntime({
+      workerFactory: () => worker as unknown as Worker,
+    });
+
+    const initPromise = runtime.init({ wasm: new ArrayBuffer(4), model: new ArrayBuffer(4) }, {});
+    worker.emitMessage({ type: "ready", id: getRequestId(worker.posted[0]!.message) });
+    await initPromise;
+
+    const initialContext = { title: "twoBoots Scribe", description: "TinyASR WASM", score: 2.0 };
+    const startPromise = runtime.startStream(initialContext);
+    const startMsg = worker.posted[1]!;
+    expect(startMsg.message).toMatchObject({ type: "start", context: initialContext });
+    worker.emitMessage({ type: "ack", id: getRequestId(startMsg.message) });
+    await startPromise;
+
+    const updatedContext = { title: "Cooper SDD", caption: "Spec-driven development" };
+    const setContextPromise = runtime.setContext!(updatedContext);
+    const setCtxMsg = worker.posted[2]!;
+    expect(setCtxMsg.message).toMatchObject({ type: "setContext", context: updatedContext });
+    worker.emitMessage({ type: "ack", id: getRequestId(setCtxMsg.message) });
+    await setContextPromise;
+
+    const clearContextPromise = runtime.setContext!(null);
+    const clearCtxMsg = worker.posted[3]!;
+    expect(clearCtxMsg.message).toMatchObject({ type: "setContext", context: null });
+    worker.emitMessage({ type: "ack", id: getRequestId(clearCtxMsg.message) });
+    await clearContextPromise;
+
+    const fileContext = { title: "Troop", score: 1.8 };
+    const pcm = new Float32Array([0.1, -0.1]);
+    const txPromise = runtime.transcribeBuffer(pcm, fileContext);
+    const txMsg = worker.posted[4]!;
+    expect(txMsg.message).toMatchObject({ type: "transcribe", context: fileContext });
+    expect(txMsg.transfer).toEqual([pcm.buffer]);
+    worker.emitMessage({
+      type: "final",
+      id: getRequestId(txMsg.message),
+      result: { transcript: "Troop", segments: [{ text: "Troop", isFinal: true }] },
+    });
+    const res = await txPromise;
+    expect(res.transcript).toBe("Troop");
+  });
 });

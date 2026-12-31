@@ -19,6 +19,10 @@ Defines the idiomatic React 18/19 hook (`useScribe`) exported from `@twoBoots/sc
   WHEN comparing the identities of `load`, `start`, `stop`, `transcribe`, `reset`, and `destroy` across renders
   THEN every action method preserves referential stability (`===`) and delegates directly to the active `ScribeController`.
 
+- GIVEN a mounted component using `useScribe(options)` that re-renders
+  WHEN comparing the identity of `setContext` across renders or invoking `setContext(context)`, `start({ context })`, or `transcribe(audio, { context })`
+  THEN `setContext` preserves referential stability (`===`) and delegates directly to the active `ScribeController`.
+
 - GIVEN a mounted component using `useScribe(options)`
   WHEN `reset()` is invoked after transcripts or errors have been recorded
   THEN `partialTranscript`, `transcript`, `segments`, and `error` clear in the rendered state while keeping the loaded model ready.

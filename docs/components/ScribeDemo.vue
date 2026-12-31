@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import type { ScribeController, ScribeState } from "../../src/index.js";
+import type { ScribeContext, ScribeController, ScribeState } from "../../src/index.js";
 import {
   DEFAULT_LIVE_MODEL_URL,
   DEFAULT_LIVE_VAD_URL,
   DEFAULT_LIVE_WASM_URL,
   EVENT_KIND_LABELS,
+  createEmptyContextForm,
   createInitialAssetIndicators,
   createLiveDemoScribe,
   createSimulatedDemoScribe,
   deriveCommittedHistory,
+  formatContextSummary,
   formatRelativeTime,
+  normalizeContextForm,
   reduceAssetIndicators,
   type AssetIndicatorUrls,
   type AssetIndicators,
@@ -48,6 +51,10 @@ const state = ref<ScribeState>({
 });
 const assetIndicators = ref<AssetIndicators>(createInitialAssetIndicators(false));
 const showFullEvents = ref(false);
+const contextForm = ref(createEmptyContextForm());
+const activeContext = ref<ScribeContext | null>(null);
+const contextError = ref<string | null>(null);
+const contextSummary = computed(() => formatContextSummary(activeContext.value));
 const committedHistory = computed(() => deriveCommittedHistory(state.value.events));
 const sessionStartMs = computed(() => state.value.events[0]?.timestampMs ?? 0);
 
@@ -103,7 +110,7 @@ function rebuildController(): Promise<void> {
     }
     await teardownController();
     if (mode.value === "simulated") {
-      attachController(createSimulatedDemoScribe());
+      attachController(createSimulatedDemoScribe({ context: activeContext.value ?? undefined }));
     } else {
       attachController(
         createLiveDemoScribe({
@@ -116,6 +123,7 @@ function rebuildController(): Promise<void> {
               type: "module",
             }),
           language: language.value.trim() || undefined,
+          context: activeContext.value ?? undefined,
         }),
       );
     }
@@ -197,6 +205,34 @@ async function handleFileUpload(event: Event): Promise<void> {
 
 function handleReset(): void {
   controller?.reset();
+}
+
+async function handleApplyContext(): Promise<void> {
+  const parsed = normalizeContextForm(contextForm.value);
+  if (parsed.error) {
+    contextError.value = parsed.error;
+    return;
+  }
+  contextError.value = null;
+  activeContext.value = parsed.context;
+  const active = await ensureController();
+  try {
+    await active?.setContext(parsed.context);
+  } catch {
+    // Error is already captured in state.error by createScribe.
+  }
+}
+
+async function handleClearContext(): Promise<void> {
+  contextForm.value = createEmptyContextForm();
+  contextError.value = null;
+  activeContext.value = null;
+  const active = await ensureController();
+  try {
+    await active?.setContext(null);
+  } catch {
+    // Error is already captured in state.error by createScribe.
+  }
 }
 
 const progressLabel = computed(() => {
@@ -329,6 +365,56 @@ onBeforeUnmount(() => {
       </label>
     </div>
 
+    <details class="scribe-context-panel" data-scribe="context-panel">
+      <summary>
+        <span>Context Biasing</span>
+        <span class="scribe-context-summary">{{ contextSummary }}</span>
+      </summary>
+      <div class="scribe-context-body">
+        <div class="scribe-demo-inputs">
+          <label>
+            <span>Title / brands</span>
+            <input
+              v-model="contextForm.title"
+              type="text"
+              placeholder="twoBoots Scribe, TinyASR"
+            />
+          </label>
+          <label>
+            <span>Score (default 1.5)</span>
+            <input
+              v-model="contextForm.score"
+              type="number"
+              step="0.1"
+              min="0"
+              placeholder="1.5"
+            />
+          </label>
+          <label class="scribe-context-wide">
+            <span>Description / glossary</span>
+            <textarea
+              v-model="contextForm.description"
+              rows="2"
+              placeholder="Domain terms, acronyms, product notes"
+            ></textarea>
+          </label>
+          <label class="scribe-context-wide">
+            <span>Caption</span>
+            <input
+              v-model="contextForm.caption"
+              type="text"
+              placeholder="Optional prompt or screen context"
+            />
+          </label>
+        </div>
+        <p v-if="contextError" class="scribe-context-error" role="alert">{{ contextError }}</p>
+        <div class="scribe-demo-actions">
+          <button type="button" @click="handleApplyContext">Apply Context</button>
+          <button type="button" @click="handleClearContext">Clear Context</button>
+        </div>
+      </div>
+    </details>
+
     <div v-if="!showFullEvents" class="scribe-demo-output" data-view="clean">
       <ol v-if="committedHistory.length > 0" class="scribe-history-list" aria-live="polite">
         <li v-for="entry in committedHistory" :key="entry.id" class="scribe-history-item">
@@ -429,12 +515,52 @@ onBeforeUnmount(() => {
   font-size: 0.85rem;
 }
 
-.scribe-demo-inputs input {
+.scribe-demo-inputs input,
+.scribe-demo-inputs textarea {
   padding: 6px 8px;
   border: 1px solid var(--vp-c-divider);
   border-radius: 6px;
   background: var(--vp-c-bg);
   color: var(--vp-c-text-1);
+}
+
+.scribe-context-panel {
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  background: var(--vp-c-bg);
+}
+
+.scribe-context-panel summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.scribe-context-summary {
+  font-weight: 500;
+  font-size: 0.8rem;
+  color: var(--vp-c-text-2);
+}
+
+.scribe-context-body {
+  margin-top: 10px;
+}
+
+.scribe-context-wide {
+  grid-column: 1 / -1;
+}
+
+.scribe-context-error {
+  margin: 0 0 8px;
+  font-size: 0.84rem;
+  color: var(--vp-c-danger-1);
 }
 
 .scribe-demo-status {

@@ -3,8 +3,11 @@ import type { Readable } from "svelte/store";
 import { createScribe } from "../core/index.js";
 import type {
   ScribeAudioInput,
+  ScribeContext,
   ScribeOptions,
+  ScribeStartOptions,
   ScribeState,
+  ScribeTranscribeOptions,
   TranscriptionResult,
 } from "../core/index.js";
 
@@ -12,9 +15,10 @@ export type UseScribeOptions = ScribeOptions;
 
 export interface SvelteScribeStore extends Readable<ScribeState> {
   load(signal?: AbortSignal): Promise<void>;
-  start(): Promise<void>;
+  start(options?: ScribeStartOptions): Promise<void>;
   stop(): Promise<TranscriptionResult>;
-  transcribe(audio: ScribeAudioInput): Promise<TranscriptionResult>;
+  transcribe(audio: ScribeAudioInput, options?: ScribeTranscribeOptions): Promise<TranscriptionResult>;
+  setContext(context: ScribeContext | null): Promise<void>;
   reset(): void;
   destroy(): Promise<void>;
 }
@@ -51,10 +55,13 @@ export function useScribe(options: UseScribeOptions): SvelteScribeStore {
       return unsubscribe;
     },
     load: (signal?: AbortSignal): Promise<void> => controller.load(signal),
-    start: (): Promise<void> => controller.start(),
+    start: (startOptions?: ScribeStartOptions): Promise<void> => controller.start(startOptions),
     stop: (): Promise<TranscriptionResult> => controller.stop(),
-    transcribe: (audio: ScribeAudioInput): Promise<TranscriptionResult> =>
-      controller.transcribe(audio),
+    transcribe: (
+      audio: ScribeAudioInput,
+      transcribeOptions?: ScribeTranscribeOptions,
+    ): Promise<TranscriptionResult> => controller.transcribe(audio, transcribeOptions),
+    setContext: (context: ScribeContext | null): Promise<void> => controller.setContext(context),
     reset: (): void => {
       controller.reset();
     },

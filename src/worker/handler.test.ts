@@ -498,5 +498,62 @@ describe("createTinyAsrWorkerHandler", () => {
       expect(partialMessages).toHaveLength(0);
       await handler.dispose();
     });
+
+    it("should forward context on start, setContext (active & idle), and transcribe messages", async () => {
+      const posted: WorkerOutboundMessage[] = [];
+      const setContext = vi.fn(async () => {});
+      const engine = createMockEngine({ setContext });
+      const handler = createTinyAsrWorkerHandler({
+        postMessage: (msg) => posted.push(msg),
+        engineFactory: () => engine,
+        decompress: async (buf) => buf,
+      });
+
+      // setContext before init returns error
+      await handler.handleMessage({ type: "setContext", id: 1, context: { title: "Early" } });
+      expect(posted[0]).toEqual({
+        type: "error",
+        id: 1,
+        message: "TinyASR worker is not initialized.",
+      });
+
+      await handler.handleMessage({
+        type: "init",
+        id: 2,
+        wasm: new ArrayBuffer(4),
+        model: new ArrayBuffer(4),
+      });
+
+      // setContext while not streaming acks without invoking engine.setContext
+      await handler.handleMessage({ type: "setContext", id: 3, context: { title: "Idle" } });
+      expect(setContext).not.toHaveBeenCalled();
+      expect(posted[2]).toEqual({ type: "ack", id: 3 });
+
+      // start forwards context
+      const startCtx = { title: "twoBoots", score: 2.0 };
+      await handler.handleMessage({ type: "start", id: 4, context: startCtx });
+      expect(engine.startStream).toHaveBeenLastCalledWith(startCtx);
+      expect(posted[3]).toEqual({ type: "ack", id: 4 });
+
+      // setContext while streaming forwards to engine.setContext
+      const liveCtx = { title: "Cooper", caption: "Live" };
+      await handler.handleMessage({ type: "setContext", id: 5, context: liveCtx });
+      expect(setContext).toHaveBeenLastCalledWith(liveCtx);
+      expect(posted[4]).toEqual({ type: "ack", id: 5 });
+
+      await handler.handleMessage({ type: "setContext", id: 6, context: null });
+      expect(setContext).toHaveBeenLastCalledWith(null);
+      expect(posted[5]).toEqual({ type: "ack", id: 6 });
+
+      await handler.handleMessage({ type: "stop", id: 7 });
+
+      // transcribe forwards context
+      const pcm = new Float32Array([0.1, 0.2]);
+      const fileCtx = { title: "Troop", score: 1.5 };
+      await handler.handleMessage({ type: "transcribe", id: 8, pcm16k: pcm, context: fileCtx });
+      expect(engine.transcribeBuffer).toHaveBeenLastCalledWith(pcm, fileCtx);
+
+      await handler.dispose();
+    });
   });
 });

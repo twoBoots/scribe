@@ -395,4 +395,40 @@ describe("useScribe", () => {
     await expect(loadPromise).rejects.toBeInstanceOf(ScribeError);
     expect(capturedSignal?.aborted).toBe(true);
   });
+
+  it("should expose bound setContext and forward context options on start and transcribe", async () => {
+    const setContextSpy = vi.fn(async () => {});
+    const mockRuntime = createMockRuntime({ setContext: setContextSpy });
+    const mockMic = createMockMicCapture();
+
+    const { start, stop, transcribe, setContext, destroy } = useScribe({
+      wasmUrl: "https://cdn.example.com/tinyasr.wasm",
+      modelUrl: "https://cdn.example.com/en.tzf.gz",
+      context: { title: "twoBoots" },
+      cache: false,
+      fetcher: createOkFetcher(),
+      runtimeFactory: () => mockRuntime.runtime,
+      micCaptureFactory: () => mockMic.mic,
+    });
+
+    const startCtx = { title: "VueBias", score: 2.0 };
+    await start({ context: startCtx });
+    expect(mockRuntime.runtime.startStream).toHaveBeenLastCalledWith(startCtx);
+
+    const liveCtx = { title: "LiveVue", caption: "Updated" };
+    await setContext(liveCtx);
+    expect(setContextSpy).toHaveBeenLastCalledWith(liveCtx);
+
+    await setContext(null);
+    expect(setContextSpy).toHaveBeenLastCalledWith(null);
+
+    await stop();
+
+    const pcm = new Float32Array([0.1, -0.1]);
+    const fileCtx = { title: "FileVue", score: 1.75 };
+    await transcribe(pcm, { context: fileCtx });
+    expect(mockRuntime.runtime.transcribeBuffer).toHaveBeenLastCalledWith(pcm, fileCtx);
+
+    await destroy();
+  });
 });

@@ -128,6 +128,67 @@
           </button>
         </div>
 
+        <details class="context-panel" data-scribe="context-panel">
+          <summary>
+            <span>Context Biasing</span>
+            <span class="context-summary" data-scribe="context-summary">Context biasing: off</span>
+          </summary>
+          <div class="context-body">
+            <div class="grid">
+              <label class="field">
+                <span>Title / brands</span>
+                <input
+                  type="text"
+                  data-scribe="context-title"
+                  placeholder="twoBoots Scribe, TinyASR"
+                  autocomplete="off"
+                />
+              </label>
+
+              <label class="field">
+                <span>Score (default 1.5)</span>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  data-scribe="context-score"
+                  placeholder="1.5"
+                />
+              </label>
+
+              <label class="field field-wide">
+                <span>Description / glossary</span>
+                <textarea
+                  rows="2"
+                  data-scribe="context-description"
+                  placeholder="Domain terms, acronyms, product notes"
+                ></textarea>
+              </label>
+
+              <label class="field field-wide">
+                <span>Caption</span>
+                <input
+                  type="text"
+                  data-scribe="context-caption"
+                  placeholder="Optional prompt or screen context"
+                  autocomplete="off"
+                />
+              </label>
+            </div>
+
+            <p class="context-error" role="alert" data-scribe="context-error" hidden></p>
+
+            <div class="actions">
+              <button type="button" class="btn secondary" data-scribe="apply-context-btn">
+                Apply context
+              </button>
+              <button type="button" class="btn secondary" data-scribe="clear-context-btn">
+                Clear context
+              </button>
+            </div>
+          </div>
+        </details>
+
         <div class="transcript-grid">
           <div class="transcript-box">
             <h3>Live partial</h3>

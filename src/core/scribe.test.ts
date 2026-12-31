@@ -408,4 +408,77 @@ describe("createScribe", () => {
     expect(scribe.getState().events).toEqual([]);
     await scribe.destroy();
   });
+
+  it("should forward options.context, per-call context overrides, and live setContext updates", async () => {
+    const setContextSpy = vi.fn(async () => {});
+    const mockRuntime = createMockRuntime({ setContext: setContextSpy });
+    const mockMic = createMockMicCapture();
+    const initialContext = { title: "twoBoots", description: "TinyASR", score: 2.0 };
+
+    const scribe = createScribe({
+      wasmUrl: "https://cdn.example.com/tinyasr.wasm",
+      modelUrl: "https://cdn.example.com/en.tzf.gz",
+      context: initialContext,
+      cache: false,
+      fetcher: createOkFetcher(),
+      runtimeFactory: () => mockRuntime.runtime,
+      micCaptureFactory: () => mockMic.mic,
+    });
+
+    // start() forwards options.context
+    await scribe.start();
+    expect(mockRuntime.runtime.startStream).toHaveBeenLastCalledWith(initialContext);
+
+    // Live setContext() while listening forwards immediately without restarting mic capture
+    const liveContext = { title: "Cooper", caption: "Live update" };
+    await scribe.setContext(liveContext);
+    expect(setContextSpy).toHaveBeenLastCalledWith(liveContext);
+    expect(mockMic.mic.start).toHaveBeenCalledTimes(1);
+
+    // Clearing context while listening forwards null
+    await scribe.setContext(null);
+    expect(setContextSpy).toHaveBeenLastCalledWith(null);
+
+    await scribe.stop();
+
+    // setContext() when ready (not listening) stores context for subsequent calls without calling runtime.setContext
+    setContextSpy.mockClear();
+    const storedContext = { title: "Scribe", score: 1.75 };
+    await scribe.setContext(storedContext);
+    expect(setContextSpy).not.toHaveBeenCalled();
+
+    // start() uses stored active context
+    await scribe.start();
+    expect(mockRuntime.runtime.startStream).toHaveBeenLastCalledWith(storedContext);
+    await scribe.stop();
+
+    // start({ context }) overrides stored context (including explicit null)
+    const startOverride = { title: "OverrideStart" };
+    await scribe.start({ context: startOverride });
+    expect(mockRuntime.runtime.startStream).toHaveBeenLastCalledWith(startOverride);
+    await scribe.stop();
+
+    await scribe.start({ context: null });
+    expect(mockRuntime.runtime.startStream).toHaveBeenLastCalledWith(null);
+    await scribe.stop();
+
+    // transcribe() uses stored context, and transcribe(audio, { context }) overrides it
+    const pcm = new Float32Array([0.1, 0.2]);
+    await scribe.transcribe(pcm);
+    expect(mockRuntime.runtime.transcribeBuffer).toHaveBeenLastCalledWith(pcm, storedContext);
+
+    const fileOverride = { title: "FileBias", score: 2.5 };
+    await scribe.transcribe(pcm, { context: fileOverride });
+    expect(mockRuntime.runtime.transcribeBuffer).toHaveBeenLastCalledWith(pcm, fileOverride);
+
+    await scribe.transcribe(pcm, { context: null });
+    expect(mockRuntime.runtime.transcribeBuffer).toHaveBeenLastCalledWith(pcm, null);
+
+    // setContext() rejects with INVALID_STATE after destroy()
+    await scribe.destroy();
+    await expect(scribe.setContext({ title: "Nope" })).rejects.toMatchObject({
+      name: "ScribeError",
+      code: "INVALID_STATE",
+    });
+  });
 });
