@@ -35,7 +35,7 @@ export function createTinyAsrWorkerHandler(
   let initialized = false;
   let isStreaming = false;
   let lastPartial = "";
-  let emittedEventInPush = false;
+  let usesTypedEvents = false;
   let disposed = false;
   let queue: Promise<void> = Promise.resolve();
 
@@ -74,6 +74,7 @@ export function createTinyAsrWorkerHandler(
     initialized = false;
     isStreaming = false;
     lastPartial = "";
+    usesTypedEvents = false;
 
     const active = engine;
     engine = null;
@@ -104,6 +105,7 @@ export function createTinyAsrWorkerHandler(
         initialized = false;
         isStreaming = false;
         lastPartial = "";
+        usesTypedEvents = false;
         await safeDisposeEngine(previous);
       }
 
@@ -113,7 +115,7 @@ export function createTinyAsrWorkerHandler(
         const vad = message.vad ? await decompress(message.vad) : undefined;
         nextEngine = engineFactory({
           onEvent: (event) => {
-            emittedEventInPush = true;
+            usesTypedEvents = true;
             if (!disposed) {
               postMessage({ type: "event", event });
             }
@@ -177,9 +179,8 @@ export function createTinyAsrWorkerHandler(
         return;
       }
       try {
-        emittedEventInPush = false;
         const partial = await engine.pushAudio(message.chunk);
-        if (!emittedEventInPush && partial && partial !== lastPartial) {
+        if (!usesTypedEvents && partial && partial !== lastPartial) {
           lastPartial = partial;
           postMessage({ type: "partial", text: partial });
         }

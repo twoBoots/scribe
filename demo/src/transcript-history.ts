@@ -33,21 +33,33 @@ export function deriveCommittedHistory(
         revised: false,
       });
     } else if (event.kind === "replace") {
-      if (history.length > 0) {
-        const last = history[history.length - 1]!;
-        history[history.length - 1] = {
+      if (history.length > 1) {
+        const prefix = history
+          .slice(0, -1)
+          .map((entry) => entry.text)
+          .join(" ");
+        if (trimmed.startsWith(`${prefix} `)) {
+          const updatedTail = trimmed.slice(prefix.length).trim();
+          const last = history[history.length - 1]!;
+          history[history.length - 1] = {
+            id: event.id,
+            text: updatedTail,
+            timestampMs: event.timestampMs,
+            revised: last.text === updatedTail ? last.revised : true,
+          };
+          continue;
+        }
+      }
+      if (history.length === 1) {
+        const last = history[0]!;
+        history[0] = {
           id: event.id,
           text: trimmed,
           timestampMs: event.timestampMs,
-          revised: true,
+          revised: last.text === trimmed ? last.revised : true,
         };
-        if (last.text === trimmed) {
-          history[history.length - 1] = {
-            ...history[history.length - 1]!,
-            revised: last.revised,
-          };
-        }
       } else {
+        history.length = 0;
         history.push({
           id: event.id,
           text: trimmed,

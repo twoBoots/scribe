@@ -341,14 +341,19 @@ export function createScribe(options: ScribeOptions): ScribeController {
     try {
       const result = await runtime.stopStream();
       ensureNotDestroyed();
-      const events = result.transcript.trim()
-        ? appendEvent({
-            kind: "final",
-            source: "model",
-            text: result.transcript,
-            segments: result.segments,
-          })
-        : state.events;
+      const trimmedFinal = result.transcript.trim();
+      const lastEvent = state.events[state.events.length - 1];
+      const alreadyFinalized =
+        lastEvent?.kind === "final" && lastEvent.text.trim() === trimmedFinal;
+      const events =
+        trimmedFinal && !alreadyFinalized
+          ? appendEvent({
+              kind: "final",
+              source: "model",
+              text: result.transcript,
+              segments: result.segments,
+            })
+          : state.events;
       setStatus("ready", {
         partialTranscript: "",
         transcript: result.transcript,
@@ -392,14 +397,19 @@ export function createScribe(options: ScribeOptions): ScribeController {
       }
       const result = await activeRuntime.transcribeBuffer(pcm16k);
       ensureNotDestroyed();
-      const events = result.transcript.trim()
-        ? appendEvent({
-            kind: "final",
-            source: "model",
-            text: result.transcript,
-            segments: result.segments,
-          })
-        : state.events;
+      const trimmedFinal = result.transcript.trim();
+      const lastEvent = state.events[state.events.length - 1];
+      const alreadyFinalized =
+        lastEvent?.kind === "final" && lastEvent.text.trim() === trimmedFinal;
+      const events =
+        trimmedFinal && !alreadyFinalized
+          ? appendEvent({
+              kind: "final",
+              source: "model",
+              text: result.transcript,
+              segments: result.segments,
+            })
+          : state.events;
       setStatus("ready", {
         partialTranscript: "",
         transcript: result.transcript,

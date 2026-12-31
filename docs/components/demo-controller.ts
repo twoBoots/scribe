@@ -54,10 +54,19 @@ const SIMULATED_STREAM_EVENTS: readonly ScribeTranscriptEventPayload[] = [
   { kind: "partial", source: "model", text: "Each sentence is" },
   { kind: "partial", source: "model", text: "Each sentence is committed live" },
   {
+    kind: "commit",
+    source: "vad",
+    text: "Each sentence is committed live",
+    segments: [
+      { text: "Each sentence is committed live", startMs: 1300, endMs: 2500, isFinal: true },
+    ],
+  },
+  {
     kind: "replace",
     source: "model",
-    text: "Each sentence is committed live, with punctuation.",
+    text: "Testing long listen windows. Each sentence is committed live, with punctuation.",
     segments: [
+      { text: "Testing long listen windows.", startMs: 0, endMs: 1200, isFinal: true },
       {
         text: "Each sentence is committed live, with punctuation.",
         startMs: 1300,

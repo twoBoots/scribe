@@ -150,6 +150,10 @@ describe("Interactive Demo page and VitePress theme wiring", () => {
     expect(vueSource).toContain('[data-asset-status="loaded"]');
     expect(vueSource).toContain('[data-asset-status="error"]');
     expect(vueSource).toContain('[data-asset-status="skipped"]');
+    expect(vueSource).toContain('data-scribe="full-events-toggle"');
+    expect(vueSource).toContain('data-view="clean"');
+    expect(vueSource).toContain('data-view="full"');
+    expect(vueSource).toContain(":global(.dark) .scribe-event-badge");
     expect(vueSource).not.toContain("\u2014");
   });
 });
@@ -164,6 +168,7 @@ function makeScribeState(overrides: Partial<ScribeState> = {}): ScribeState {
     partialTranscript: "",
     transcript: "",
     segments: [],
+    events: [],
     error: null,
     ...overrides,
   };
@@ -399,5 +404,31 @@ describe("Asset load indicator reducer", () => {
       urlsWithVad,
     );
     expect(permissionDenied).toEqual({ wasm: "loaded", model: "loaded", vad: "loaded" });
+  });
+
+  it("should emit partial, commit (vad), replace (model), and final events in simulated long-listen mode", async () => {
+    const { createSimulatedDemoScribe, deriveCommittedHistory } = await import(
+      "../components/demo-controller.js"
+    );
+    const scribe = createSimulatedDemoScribe({ stepDelayMs: 5 });
+
+    await scribe.load();
+    await scribe.start();
+    await new Promise((resolveTimer) => setTimeout(resolveTimer, 70));
+    await scribe.stop();
+
+    const kinds = scribe.getState().events.map((e) => e.kind);
+    expect(kinds).toContain("partial");
+    expect(kinds).toContain("commit");
+    expect(kinds).toContain("replace");
+    expect(kinds).toContain("final");
+
+    const history = deriveCommittedHistory(scribe.getState().events);
+    expect(history).toHaveLength(2);
+    expect(history[0]?.text).toBe("Testing long listen windows.");
+    expect(history[1]?.text).toBe("Each sentence is committed live, with punctuation.");
+    expect(history[1]?.revised).toBe(true);
+
+    await scribe.destroy();
   });
 });

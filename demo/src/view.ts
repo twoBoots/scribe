@@ -89,6 +89,57 @@ function formatEventLog(events: readonly ScribeTranscriptEvent[]): string {
     .join("\n");
 }
 
+function renderEventLogElement(
+  container: ViewElement,
+  events: readonly ScribeTranscriptEvent[],
+): void {
+  const domContainer = container as unknown as {
+    ownerDocument?: Document;
+    replaceChildren?: (...nodes: Node[]) => void;
+  };
+  const doc = domContainer.ownerDocument;
+  if (
+    doc &&
+    typeof doc.createElement === "function" &&
+    typeof domContainer.replaceChildren === "function"
+  ) {
+    if (events.length === 0) {
+      domContainer.replaceChildren();
+      container.textContent = "No model or VAD events yet.";
+      return;
+    }
+    const startMs = events[0]?.timestampMs ?? 0;
+    const rows = events.map((event) => {
+      const row = doc.createElement("div");
+      row.className = "event-row";
+      row.setAttribute("data-event-kind", event.kind);
+
+      const time = doc.createElement("span");
+      time.className = "event-time";
+      time.textContent = formatRelativeTime(event.timestampMs, startMs);
+
+      const badge = doc.createElement("span");
+      badge.className = "event-badge";
+      badge.setAttribute("data-event-kind", event.kind);
+      badge.textContent = EVENT_KIND_LABELS[event.kind];
+
+      const source = doc.createElement("span");
+      source.className = "event-source";
+      source.textContent = event.source;
+
+      const text = doc.createElement("span");
+      text.className = "event-text";
+      text.textContent = event.text;
+
+      row.append(time, badge, source, text);
+      return row;
+    });
+    domContainer.replaceChildren(...rows);
+    return;
+  }
+  container.textContent = formatEventLog(events);
+}
+
 function formatSegments(segments: TranscriptSegment[]): string {
   if (segments.length === 0) {
     return "No segments yet.";
@@ -250,7 +301,7 @@ export function mountDemoView(root: ViewRoot, controller: DemoController): () =>
       eventsPanel.hidden = !showFullEvents;
     }
     if (eventsOutput) {
-      eventsOutput.textContent = formatEventLog(scribe.events);
+      renderEventLogElement(eventsOutput, scribe.events);
     }
 
     if (segmentsOutput) {

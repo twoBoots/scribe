@@ -135,7 +135,7 @@ describe("demo view", () => {
     expect(elements["record-btn"]?.getAttribute("aria-pressed")).toBe("true");
 
     await vi.waitFor(() => {
-      expect(elements["partial-output"]?.textContent).toContain("Testing");
+      expect(elements["history-output"]?.textContent).toContain("Testing");
     });
 
     // Stop recording

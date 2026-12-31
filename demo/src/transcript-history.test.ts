@@ -7,18 +7,39 @@ import {
 } from "./transcript-history.js";
 
 describe("transcript-history", () => {
-  it("should derive chronological committed sentences and mark rewrites cleanly", () => {
+  it("should derive chronological committed sentences and handle full-context replace cleanly", () => {
     const events: ScribeTranscriptEvent[] = [
       { id: 1, kind: "partial", source: "model", text: "Hello", timestampMs: 1000 },
       { id: 2, kind: "commit", source: "vad", text: "Hello world.", timestampMs: 1500 },
       { id: 3, kind: "partial", source: "model", text: "This is a", timestampMs: 2000 },
       { id: 4, kind: "commit", source: "vad", text: "This is a test", timestampMs: 2500 },
-      { id: 5, kind: "replace", source: "model", text: "This is a test.", timestampMs: 2800 },
+      {
+        id: 5,
+        kind: "replace",
+        source: "model",
+        text: "Hello world. This is a test.",
+        timestampMs: 2800,
+      },
     ];
 
     expect(deriveCommittedHistory(events)).toEqual([
       { id: 2, text: "Hello world.", timestampMs: 1500, revised: false },
       { id: 5, text: "This is a test.", timestampMs: 2800, revised: true },
+    ]);
+
+    // Full rewrite that changes earlier sentences replaces history without duplicating
+    const fullRewrite: ScribeTranscriptEvent[] = [
+      ...events,
+      {
+        id: 6,
+        kind: "replace",
+        source: "model",
+        text: "Hi world! This is a test.",
+        timestampMs: 3100,
+      },
+    ];
+    expect(deriveCommittedHistory(fullRewrite)).toEqual([
+      { id: 6, text: "Hi world! This is a test.", timestampMs: 3100, revised: true },
     ]);
   });
 
