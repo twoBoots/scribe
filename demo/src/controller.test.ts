@@ -304,4 +304,86 @@ describe("demo controller", () => {
 
     await controller.destroy();
   });
+
+  it("should track per-asset load indicators across idle, loading, loaded, error, skipped, and resets", async () => {
+    const controller = createDemoController({
+      initialConfig: { mode: "mock", cacheEnabled: false },
+      mockOptions: { chunkDelayMs: 0 },
+    });
+
+    // Mock mode disables VAD so vad starts skipped
+    expect(controller.getState().assets).toEqual({
+      wasm: "idle",
+      model: "idle",
+      vad: "skipped",
+    });
+
+    const seenLoadingWasm: boolean[] = [];
+    const unsub = controller.subscribe((state) => {
+      if (state.assets.wasm === "loading") {
+        seenLoadingWasm.push(true);
+      }
+    });
+
+    await controller.load();
+    expect(seenLoadingWasm.length).toBeGreaterThan(0);
+    expect(controller.getState().assets).toEqual({
+      wasm: "loaded",
+      model: "loaded",
+      vad: "skipped",
+    });
+
+    // Switching to live mode with vadUrl resets assets with vad idle
+    await controller.updateConfig({
+      mode: "live",
+      vadUrl: "https://cdn.example/silero_vad.onnx.gz",
+    });
+    expect(controller.getState().assets).toEqual({
+      wasm: "idle",
+      model: "idle",
+      vad: "idle",
+    });
+
+    // Clearing vadUrl marks vad as skipped
+    await controller.updateConfig({ vadUrl: "" });
+    expect(controller.getState().assets).toEqual({
+      wasm: "idle",
+      model: "idle",
+      vad: "skipped",
+    });
+
+    // Clearing cache resets loaded indicators back to initial state
+    await controller.updateConfig({ mode: "mock" });
+    await controller.load();
+    expect(controller.getState().assets.wasm).toBe("loaded");
+
+    await controller.clearCache();
+    expect(controller.getState().assets).toEqual({
+      wasm: "idle",
+      model: "idle",
+      vad: "skipped",
+    });
+
+    // Live mode load failure marks the failing asset as error
+    const failingController = createDemoController({
+      initialConfig: {
+        mode: "live",
+        cacheEnabled: false,
+        wasmUrl: "https://cdn.example/tinyasr.wasm",
+        modelUrl: "https://cdn.example/model.tzf.gz",
+        vadUrl: "",
+      },
+      fetcher: async () => new Response("Not Found", { status: 404, statusText: "Not Found" }),
+    });
+    await failingController.load();
+    expect(failingController.getState().assets).toEqual({
+      wasm: "error",
+      model: "idle",
+      vad: "skipped",
+    });
+    await failingController.destroy();
+
+    unsub();
+    await controller.destroy();
+  });
 });

@@ -35,6 +35,14 @@ Defines the interactive browser playground under `demo/` that demonstrates `@two
   WHEN the user loads assets
   THEN the cache status indicator reports Cache API unavailable while loading proceeds via uncached fetch.
 
+- GIVEN the browser playground finishes loading TinyASR assets (`isReady: true`)
+  WHEN the controls render
+  THEN the Load assets button is hidden, and it reappears whenever configuration changes or the cache is cleared.
+
+- GIVEN the browser playground renders per-asset status indicators for WASM, Model, and VAD
+  WHEN assets transition across `idle`, `loading`, `loaded`, `error`, or `skipped` (when `vadUrl` is blank)
+  THEN each indicator displays its corresponding colour state and concise status label.
+
 ### Live Microphone Recording
 - GIVEN the playground is ready or idle with valid configuration
   WHEN the user toggles microphone recording on

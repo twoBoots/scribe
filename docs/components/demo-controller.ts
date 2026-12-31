@@ -7,6 +7,13 @@ import {
   type TinyAsrRuntimeCallbacks,
   type TranscriptionResult,
 } from "../../src/index.js";
+export {
+  createInitialAssetIndicators,
+  reduceAssetIndicators,
+  type AssetIndicators,
+  type AssetIndicatorUrls,
+  type AssetLoadStatus,
+} from "../../demo/src/asset-indicators.js";
 
 export const DEFAULT_LIVE_WASM_URL = "https://dkaraush.github.io/tinyasr/web/tinyasr.wasm";
 export const DEFAULT_LIVE_MODEL_URL =

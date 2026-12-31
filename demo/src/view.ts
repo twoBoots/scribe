@@ -1,7 +1,13 @@
 import type { TranscriptSegment } from "../../src/core/index.js";
 import type { DemoMode } from "./config.js";
 import type { DemoController, DemoState } from "./controller.js";
-import { CACHE_LABELS, STATUS_LABELS, formatProgress, type CacheIndicator } from "./messages.js";
+import {
+  ASSET_STATUS_LABELS,
+  CACHE_LABELS,
+  STATUS_LABELS,
+  formatProgress,
+  type CacheIndicator,
+} from "./messages.js";
 
 export interface ViewElement {
   textContent: string | null;
@@ -86,6 +92,9 @@ export function mountDemoView(root: ViewRoot, controller: DemoController): () =>
   const progressText = query<ViewElement>(root, "progress-text");
   const cacheWasm = query<ViewElement>(root, "cache-wasm");
   const cacheModel = query<ViewElement>(root, "cache-model");
+  const assetWasm = query<ViewElement>(root, "asset-wasm");
+  const assetModel = query<ViewElement>(root, "asset-model");
+  const assetVad = query<ViewElement>(root, "asset-vad");
   const partialOutput = query<ViewElement>(root, "partial-output");
   const finalOutput = query<ViewElement>(root, "final-output");
   const segmentsOutput = query<ViewElement>(root, "segments-output");
@@ -118,7 +127,7 @@ export function mountDemoView(root: ViewRoot, controller: DemoController): () =>
   };
 
   const render = (state: DemoState): void => {
-    const { scribe, cache, banner, config } = state;
+    const { scribe, cache, assets, banner, config } = state;
     const isBusy = scribe.isLoading || scribe.status === "transcribing";
 
     if (statusBadge) {
@@ -152,7 +161,23 @@ export function mountDemoView(root: ViewRoot, controller: DemoController): () =>
       cacheModel.setAttribute("data-cache", cache.model);
     }
 
+    if (assetWasm) {
+      assetWasm.textContent = `WASM: ${ASSET_STATUS_LABELS[assets.wasm]}`;
+      assetWasm.setAttribute("data-asset-status", assets.wasm);
+    }
+
+    if (assetModel) {
+      assetModel.textContent = `Model: ${ASSET_STATUS_LABELS[assets.model]}`;
+      assetModel.setAttribute("data-asset-status", assets.model);
+    }
+
+    if (assetVad) {
+      assetVad.textContent = `VAD: ${ASSET_STATUS_LABELS[assets.vad]}`;
+      assetVad.setAttribute("data-asset-status", assets.vad);
+    }
+
     if (loadBtn) {
+      loadBtn.hidden = scribe.isReady;
       loadBtn.disabled = isBusy || scribe.isListening;
     }
 
