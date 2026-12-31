@@ -581,5 +581,73 @@ describe("createWasmTinyAsrEngine", () => {
       expect(harness.freedSessions).toEqual([202]);
       expect(tinyasr_free).toHaveBeenCalledWith(101);
     });
+
+    it("should emit typed partial, commit (vad), and replace (model) events via onEvent", async () => {
+      const receivedEvents: Array<{ kind: string; source: string; text: string }> = [];
+      let pushCall = 0;
+      const harness = createOfficialTinyAsrHarness({
+        tinyasr_session_push: vi.fn(() => {
+          pushCall += 1;
+          const payload =
+            pushCall === 1
+              ? [
+                  {
+                    type: "partial",
+                    open: [{ text: "hello", start: 0.1 }],
+                    tail: [{ text: "wor" }],
+                  },
+                ]
+              : pushCall === 2
+                ? [
+                    {
+                      type: "commit",
+                      words: [
+                        { text: "hello", start: 0.1, end: 0.3 },
+                        { text: "world.", start: 0.35, end: 0.7 },
+                      ],
+                    },
+                  ]
+                : [
+                    {
+                      type: "replace",
+                      words: [
+                        { text: "Hello,", start: 0.1, end: 0.3 },
+                        { text: "world!", start: 0.35, end: 0.7 },
+                      ],
+                    },
+                  ];
+          const bytes = new TextEncoder().encode(`${JSON.stringify(payload)}\0`);
+          const ptr = 1024 + pushCall * 256;
+          new Uint8Array(
+            (harness.exports.memory as WebAssembly.Memory).buffer,
+            ptr,
+            bytes.byteLength,
+          ).set(bytes);
+          return ptr;
+        }),
+      });
+
+      const engine = createWasmTinyAsrEngine({
+        instantiate: harness.instantiate,
+        onEvent: (ev) => receivedEvents.push({ kind: ev.kind, source: ev.source, text: ev.text }),
+      });
+
+      await engine.init({
+        wasm: new ArrayBuffer(8),
+        model: new Uint8Array([1, 2]).buffer,
+        vad: new Uint8Array([3, 4]).buffer,
+      });
+      await engine.startStream();
+      await engine.pushAudio(new Float32Array([0.1]));
+      await engine.pushAudio(new Float32Array([0.2]));
+      await engine.pushAudio(new Float32Array([0.3]));
+
+      expect(receivedEvents).toEqual([
+        { kind: "partial", source: "model", text: "hello wor" },
+        { kind: "commit", source: "vad", text: "hello world." },
+        { kind: "replace", source: "model", text: "Hello, world!" },
+      ]);
+      await engine.dispose();
+    });
   });
 });

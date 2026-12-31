@@ -1,4 +1,8 @@
-import type { TranscriptionResult, TranscriptSegment } from "../core/types.js";
+import type {
+  ScribeTranscriptEventPayload,
+  TranscriptionResult,
+  TranscriptSegment,
+} from "../core/types.js";
 
 export interface TinyAsrEngineInitParams {
   wasm: ArrayBuffer;
@@ -77,6 +81,7 @@ export interface WasmTinyAsrEngineOptions {
     imports: WebAssembly.Imports,
   ) => Promise<WebAssembly.WebAssemblyInstantiatedSource | WebAssembly.Instance>;
   imports?: WebAssembly.Imports;
+  onEvent?: (event: ScribeTranscriptEventPayload) => void;
 }
 
 interface ResolvedSimpleWasmExports extends TinyAsrWasmExports {
@@ -358,6 +363,7 @@ export function createWasmTinyAsrEngine(options: WasmTinyAsrEngineOptions = {}):
   let committedWords: OfficialTinyAsrWord[] = [];
   let openWords: OfficialTinyAsrWord[] = [];
   let tailWords: OfficialTinyAsrWord[] = [];
+  let lastEmittedPartial = "";
 
   const putOfficialBytes = (
     ex: OfficialTinyAsrWasmExports,
@@ -437,13 +443,42 @@ export function createWasmTinyAsrEngine(options: WasmTinyAsrEngineOptions = {}):
         committedWords.push(...event.words);
         openWords = [];
         tailWords = [];
+        lastEmittedPartial = "";
+        const text = formatOfficialWords(event.words);
+        if (text.length > 0) {
+          options.onEvent?.({
+            kind: "commit",
+            source: "vad",
+            text,
+            segments: wordsToSegments(event.words),
+          });
+        }
       } else if (event.type === "replace" && Array.isArray(event.words)) {
         committedWords = [...event.words];
         openWords = [];
         tailWords = [];
+        lastEmittedPartial = "";
+        const text = formatOfficialWords(event.words);
+        if (text.length > 0) {
+          options.onEvent?.({
+            kind: "replace",
+            source: "model",
+            text,
+            segments: wordsToSegments(event.words),
+          });
+        }
       } else if (event.type === "partial") {
         openWords = Array.isArray(event.open) ? event.open : [];
         tailWords = Array.isArray(event.tail) ? event.tail : [];
+        const partialText = formatOfficialWords([...openWords, ...tailWords]);
+        if (partialText.length > 0 && partialText !== lastEmittedPartial) {
+          lastEmittedPartial = partialText;
+          options.onEvent?.({
+            kind: "partial",
+            source: "model",
+            text: partialText,
+          });
+        }
       }
     }
   };
@@ -470,6 +505,7 @@ export function createWasmTinyAsrEngine(options: WasmTinyAsrEngineOptions = {}):
     committedWords = [];
     openWords = [];
     tailWords = [];
+    lastEmittedPartial = "";
   };
 
   const ensureSimpleInitialized = (): { exports: ResolvedSimpleWasmExports; handle: number } => {
@@ -623,6 +659,7 @@ export function createWasmTinyAsrEngine(options: WasmTinyAsrEngineOptions = {}):
         committedWords = [];
         openWords = [];
         tailWords = [];
+        lastEmittedPartial = "";
         const ex = officialExports;
         officialSessionPtr = createOfficialWithLang(
           ex,

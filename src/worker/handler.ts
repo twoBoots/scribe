@@ -1,10 +1,15 @@
+import type { ScribeTranscriptEventPayload } from "../core/types.js";
 import type { WorkerOutboundMessage, WorkerRequestMessage } from "../core/worker-runtime.js";
 import { maybeDecompressGzip } from "./gzip.js";
 import { createWasmTinyAsrEngine, type TinyAsrEngine } from "./wasm-engine.js";
 
+export interface TinyAsrWorkerEngineCallbacks {
+  onEvent: (event: ScribeTranscriptEventPayload) => void;
+}
+
 export interface TinyAsrWorkerHandlerOptions {
   postMessage: (message: WorkerOutboundMessage) => void;
-  engineFactory?: () => TinyAsrEngine;
+  engineFactory?: (callbacks: TinyAsrWorkerEngineCallbacks) => TinyAsrEngine;
   decompress?: (buffer: ArrayBuffer) => Promise<ArrayBuffer>;
 }
 
@@ -22,7 +27,7 @@ export function createTinyAsrWorkerHandler(
 ): TinyAsrWorkerHandler {
   const {
     postMessage,
-    engineFactory = () => createWasmTinyAsrEngine(),
+    engineFactory = (callbacks) => createWasmTinyAsrEngine({ onEvent: callbacks.onEvent }),
     decompress = (buffer: ArrayBuffer) => maybeDecompressGzip(buffer),
   } = options;
 
@@ -30,6 +35,7 @@ export function createTinyAsrWorkerHandler(
   let initialized = false;
   let isStreaming = false;
   let lastPartial = "";
+  let emittedEventInPush = false;
   let disposed = false;
   let queue: Promise<void> = Promise.resolve();
 
@@ -105,7 +111,14 @@ export function createTinyAsrWorkerHandler(
       try {
         const model = await decompress(message.model);
         const vad = message.vad ? await decompress(message.vad) : undefined;
-        nextEngine = engineFactory();
+        nextEngine = engineFactory({
+          onEvent: (event) => {
+            emittedEventInPush = true;
+            if (!disposed) {
+              postMessage({ type: "event", event });
+            }
+          },
+        });
         await nextEngine.init({
           wasm: message.wasm,
           model,
@@ -164,8 +177,9 @@ export function createTinyAsrWorkerHandler(
         return;
       }
       try {
+        emittedEventInPush = false;
         const partial = await engine.pushAudio(message.chunk);
-        if (partial && partial !== lastPartial) {
+        if (!emittedEventInPush && partial && partial !== lastPartial) {
           lastPartial = partial;
           postMessage({ type: "partial", text: partial });
         }
