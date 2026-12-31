@@ -498,8 +498,9 @@ describe("createWasmTinyAsrEngine", () => {
       });
 
       const envImports = harness.getReceivedImports()?.env as Record<string, unknown> | undefined;
-      expect(typeof envImports?.now).toBe("function");
-      expect(typeof (envImports?.now as () => number)()).toBe("number");
+      const nowFn = envImports?.now as (() => number) | undefined;
+      expect(typeof nowFn).toBe("function");
+      expect(typeof nowFn?.()).toBe("number");
 
       await engine.startStream();
       expect(await engine.pushAudio(new Float32Array([0.1, 0.2]))).toBe("hello wor");

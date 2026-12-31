@@ -5,7 +5,7 @@ describe("demo static build config", () => {
   it("should target browser ESM output with .js extension and static HTML/CSS copy", () => {
     const config = Array.isArray(demoBuildConfig) ? demoBuildConfig[0] : demoBuildConfig;
     expect(config).toBeDefined();
-    expect(config?.entry).toEqual({ main: "src/main.ts" });
+    expect(config?.entry).toEqual({ main: "src/main.ts", worker: "../src/worker/index.ts" });
     expect(config?.outDir).toBe("dist");
     expect(config?.format).toEqual(["esm"]);
     expect(config?.platform).toBe("browser");

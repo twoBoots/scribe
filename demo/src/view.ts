@@ -69,6 +69,7 @@ export function mountDemoView(root: ViewRoot, controller: DemoController): () =>
   const modeSelect = query<ViewInputElement>(root, "mode");
   const wasmInput = query<ViewInputElement>(root, "wasm-url");
   const modelInput = query<ViewInputElement>(root, "model-url");
+  const vadInput = query<ViewInputElement>(root, "vad-url");
   const workerInput = query<ViewInputElement>(root, "worker-url");
   const languageInput = query<ViewInputElement>(root, "language");
   const cacheCheckbox = query<ViewInputElement>(root, "cache-enabled");
@@ -101,6 +102,9 @@ export function mountDemoView(root: ViewRoot, controller: DemoController): () =>
     }
     if (modelInput) {
       modelInput.value = state.config.modelUrl;
+    }
+    if (vadInput) {
+      vadInput.value = state.config.vadUrl;
     }
     if (workerInput) {
       workerInput.value = state.config.workerUrl;
@@ -196,6 +200,7 @@ export function mountDemoView(root: ViewRoot, controller: DemoController): () =>
       mode,
       wasmUrl: wasmInput?.value ?? controller.getState().config.wasmUrl,
       modelUrl: modelInput?.value ?? controller.getState().config.modelUrl,
+      vadUrl: vadInput?.value ?? controller.getState().config.vadUrl,
       workerUrl: workerInput?.value ?? controller.getState().config.workerUrl,
       language: languageInput?.value ?? controller.getState().config.language,
       cacheEnabled: cacheCheckbox?.checked ?? controller.getState().config.cacheEnabled,
