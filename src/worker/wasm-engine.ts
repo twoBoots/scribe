@@ -334,15 +334,16 @@ function wordsToSegments(words: readonly OfficialTinyAsrWord[]): TranscriptSegme
   return segments;
 }
 
-function parseOfficialJson<T>(raw: string, fallback: T): T {
+function parseOfficialJsonArray<T>(raw: string): T[] {
   const trimmed = raw.trim();
   if (!trimmed) {
-    return fallback;
+    return [];
   }
   try {
-    return JSON.parse(trimmed) as T;
+    const parsed: unknown = JSON.parse(trimmed);
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
   } catch {
-    return fallback;
+    return [];
   }
 }
 
@@ -514,20 +515,21 @@ export function createWasmTinyAsrEngine(options: WasmTinyAsrEngineOptions = {}):
 
       if (isOfficialTinyAsrModule(instance.exports)) {
         const validated = validateOfficialExports(instance.exports);
-        const modelAlloc = putOfficialBytes(validated, new Uint8Array(params.model));
-        const vadAlloc = params.vad
-          ? putOfficialBytes(validated, new Uint8Array(params.vad))
-          : ([0, 0] as [number, number]);
         const errLen = 256;
-        const errPtr = validated.tinyasr_alloc(errLen);
-        if (errPtr <= 0) {
-          freeOfficialBytes(validated, modelAlloc);
-          freeOfficialBytes(validated, vadAlloc);
-          throw new Error(`TinyASR WASM allocation failed for ${errLen} bytes.`);
-        }
-
+        let modelAlloc: [number, number] = [0, 0];
+        let vadAlloc: [number, number] = [0, 0];
+        let errPtr = 0;
         let loadedModelsPtr = 0;
+
         try {
+          modelAlloc = putOfficialBytes(validated, new Uint8Array(params.model));
+          if (params.vad) {
+            vadAlloc = putOfficialBytes(validated, new Uint8Array(params.vad));
+          }
+          errPtr = validated.tinyasr_alloc(errLen);
+          if (errPtr <= 0) {
+            throw new Error(`TinyASR WASM allocation failed for ${errLen} bytes.`);
+          }
           new Uint8Array(validated.memory.buffer, errPtr, 1)[0] = 0;
           loadedModelsPtr = validated.tinyasr_load(
             modelAlloc[0],
@@ -544,7 +546,9 @@ export function createWasmTinyAsrEngine(options: WasmTinyAsrEngineOptions = {}):
         } finally {
           freeOfficialBytes(validated, modelAlloc);
           freeOfficialBytes(validated, vadAlloc);
-          validated.tinyasr_dealloc(errPtr, errLen);
+          if (errPtr > 0) {
+            validated.tinyasr_dealloc(errPtr, errLen);
+          }
         }
 
         officialExports = validated;
@@ -656,9 +660,8 @@ export function createWasmTinyAsrEngine(options: WasmTinyAsrEngineOptions = {}):
         const jsonPtr = withOfficialPcm(ex, chunk, (pcmPtr) =>
           ex.tinyasr_session_push(officialSessionPtr, pcmPtr, chunk.length),
         );
-        const events = parseOfficialJson<OfficialTinyAsrEvent[]>(
+        const events = parseOfficialJsonArray<OfficialTinyAsrEvent>(
           readCString(ex.memory, jsonPtr),
-          [],
         );
         applyOfficialEvents(events);
         const combined = formatOfficialWords([...committedWords, ...openWords, ...tailWords]);
@@ -691,9 +694,8 @@ export function createWasmTinyAsrEngine(options: WasmTinyAsrEngineOptions = {}):
         officialSessionPtr = 0;
         try {
           const jsonPtr = ex.tinyasr_session_finish(activeSession);
-          const events = parseOfficialJson<OfficialTinyAsrEvent[]>(
+          const events = parseOfficialJsonArray<OfficialTinyAsrEvent>(
             readCString(ex.memory, jsonPtr),
-            [],
           );
           applyOfficialEvents(events);
           return {
@@ -732,7 +734,7 @@ export function createWasmTinyAsrEngine(options: WasmTinyAsrEngineOptions = {}):
             ptr !== 0;
             ptr = ex.tinyasr_file_next(filePtr)
           ) {
-            const batch = parseOfficialJson<OfficialTinyAsrWord[]>(readCString(ex.memory, ptr), []);
+            const batch = parseOfficialJsonArray<OfficialTinyAsrWord>(readCString(ex.memory, ptr));
             words.push(...batch);
           }
         };

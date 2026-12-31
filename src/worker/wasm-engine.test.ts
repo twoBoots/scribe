@@ -543,5 +543,43 @@ describe("createWasmTinyAsrEngine", () => {
       ).rejects.toThrow(/missing model or vad/i);
       expect(harness.allocated.size).toBe(0);
     });
+
+    it("should free model allocation if VAD allocation fails and dispose active sessions + models cleanly", async () => {
+      let allocCalls = 0;
+      const failVadHarness = createOfficialTinyAsrHarness({
+        tinyasr_alloc: vi.fn((_n: number) => {
+          allocCalls += 1;
+          if (allocCalls === 2) {
+            return 0;
+          }
+          return 256 + allocCalls * 64;
+        }),
+      });
+      const failEngine = createWasmTinyAsrEngine({ instantiate: failVadHarness.instantiate });
+      await expect(
+        failEngine.init({
+          wasm: new ArrayBuffer(8),
+          model: new Uint8Array([1, 2, 3]).buffer,
+          vad: new Uint8Array([4, 5, 6]).buffer,
+        }),
+      ).rejects.toThrow(/allocation failed/i);
+      expect(failVadHarness.exports.tinyasr_dealloc).toHaveBeenCalledTimes(1);
+
+      const tinyasr_free = vi.fn();
+      const harness = createOfficialTinyAsrHarness({
+        tinyasr_free,
+      });
+      const engine = createWasmTinyAsrEngine({ instantiate: harness.instantiate });
+      await engine.init({
+        wasm: new ArrayBuffer(8),
+        model: new Uint8Array([1, 2, 3]).buffer,
+        vad: new Uint8Array([4, 5, 6]).buffer,
+      });
+      await engine.startStream();
+      await engine.dispose();
+
+      expect(harness.freedSessions).toEqual([202]);
+      expect(tinyasr_free).toHaveBeenCalledWith(101);
+    });
   });
 });
