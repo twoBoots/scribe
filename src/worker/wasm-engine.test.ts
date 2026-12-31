@@ -364,4 +364,183 @@ describe("createWasmTinyAsrEngine", () => {
     expect(emptyResult).toEqual({ transcript: "", segments: [] });
     expect(harness.exports.tinyasr_transcribe).not.toHaveBeenCalled();
   });
+
+  describe("official dkaraush/tinyasr WASM ABI", () => {
+    function createOfficialTinyAsrHarness(overrides: Record<string, unknown> = {}) {
+      const memory = new WebAssembly.Memory({ initial: 2 });
+      const allocated = new Map<number, number>();
+      let nextPtr = 256;
+      let receivedImports: WebAssembly.Imports | undefined;
+
+      const writeCString = (text: string, targetPtr?: number): number => {
+        const bytes = new TextEncoder().encode(`${text}\0`);
+        const ptr = targetPtr ?? nextPtr;
+        if (targetPtr === undefined) {
+          nextPtr += bytes.byteLength + 16;
+        }
+        new Uint8Array(memory.buffer, ptr, bytes.byteLength).set(bytes);
+        return ptr;
+      };
+
+      const tinyasr_alloc = vi.fn((n: number) => {
+        const ptr = nextPtr;
+        nextPtr += Math.max(n, 8);
+        allocated.set(ptr, n);
+        return ptr;
+      });
+      const tinyasr_dealloc = vi.fn((ptr: number) => {
+        allocated.delete(ptr);
+      });
+
+      let pushCount = 0;
+      let fileNextCalls = 0;
+      const freedSessions: number[] = [];
+      const freedFiles: number[] = [];
+
+      const rawExports: Record<string, unknown> = {
+        memory,
+        tinyasr_alloc,
+        tinyasr_dealloc,
+        tinyasr_clock: vi.fn(() => 7),
+        tinyasr_load: vi.fn(
+          (_mPtr: number, mLen: number, _vPtr: number, vLen: number, errPtr: number) => {
+            if (mLen === 0 || vLen === 0) {
+              writeCString("missing model or vad", errPtr);
+              return 0;
+            }
+            return 101;
+          },
+        ),
+        tinyasr_session_new: vi.fn(() => 202),
+        tinyasr_session_push: vi.fn(() => {
+          pushCount += 1;
+          if (pushCount === 1) {
+            return writeCString(
+              JSON.stringify([
+                {
+                  type: "partial",
+                  open: [{ text: "hello", start: 0.1 }],
+                  tail: [{ text: "wor", start: 0.4 }],
+                },
+              ]),
+            );
+          }
+          return writeCString(
+            JSON.stringify([
+              {
+                type: "commit",
+                words: [
+                  { text: "hello", start: 0.1, end: 0.35 },
+                  { text: "world", start: 0.4, end: 0.8 },
+                ],
+              },
+            ]),
+          );
+        }),
+        tinyasr_session_finish: vi.fn(() =>
+          writeCString(
+            JSON.stringify([
+              {
+                type: "commit",
+                words: [{ text: "!", start: 0.85, end: 0.9, join: true }],
+              },
+            ]),
+          ),
+        ),
+        tinyasr_session_free: vi.fn((s: number) => {
+          freedSessions.push(s);
+        }),
+        tinyasr_file_new: vi.fn(() => 303),
+        tinyasr_file_push: vi.fn(),
+        tinyasr_file_next: vi.fn(() => {
+          fileNextCalls += 1;
+          if (fileNextCalls === 1) {
+            return writeCString(
+              JSON.stringify([
+                { text: "file", start: 0.0, end: 0.2 },
+                { text: "done", start: 0.25, end: 0.6 },
+              ]),
+            );
+          }
+          return 0;
+        }),
+        tinyasr_file_finish: vi.fn(),
+        tinyasr_file_free: vi.fn((f: number) => {
+          freedFiles.push(f);
+        }),
+        ...overrides,
+      };
+
+      const instantiate = vi.fn(async (_wasm: ArrayBuffer, imports: WebAssembly.Imports) => {
+        receivedImports = imports;
+        return { exports: rawExports } as unknown as WebAssembly.Instance;
+      });
+
+      return {
+        instantiate,
+        allocated,
+        freedSessions,
+        freedFiles,
+        getReceivedImports: () => receivedImports,
+        exports: rawExports,
+      };
+    }
+
+    it("should instantiate with env.now, load model+VAD, stream JSON events, and transcribe files", async () => {
+      const harness = createOfficialTinyAsrHarness();
+      const engine = createWasmTinyAsrEngine({ instantiate: harness.instantiate });
+
+      await engine.init({
+        wasm: new ArrayBuffer(8),
+        model: new Uint8Array([1, 2, 3]).buffer,
+        vad: new Uint8Array([4, 5, 6]).buffer,
+        language: "en",
+      });
+
+      const envImports = harness.getReceivedImports()?.env as Record<string, unknown> | undefined;
+      expect(typeof envImports?.now).toBe("function");
+      expect(typeof (envImports?.now as () => number)()).toBe("number");
+
+      await engine.startStream();
+      expect(await engine.pushAudio(new Float32Array([0.1, 0.2]))).toBe("hello wor");
+      expect(await engine.pushAudio(new Float32Array([0.3, 0.4]))).toBe("hello world");
+
+      const streamResult = await engine.stopStream();
+      expect(streamResult).toEqual({
+        transcript: "hello world!",
+        segments: [
+          { text: "hello", startMs: 100, endMs: 350, isFinal: true },
+          { text: "world", startMs: 400, endMs: 800, isFinal: true },
+          { text: "!", startMs: 850, endMs: 900, isFinal: true },
+        ],
+      });
+      expect(harness.freedSessions).toEqual([202]);
+
+      const fileResult = await engine.transcribeBuffer(new Float32Array([0.1, 0.2, 0.3]));
+      expect(fileResult).toEqual({
+        transcript: "file done",
+        segments: [
+          { text: "file", startMs: 0, endMs: 200, isFinal: true },
+          { text: "done", startMs: 250, endMs: 600, isFinal: true },
+        ],
+      });
+      expect(harness.freedFiles).toEqual([303]);
+
+      await engine.dispose();
+      expect(harness.allocated.size).toBe(0);
+    });
+
+    it("should surface the C error message when tinyasr_load returns 0", async () => {
+      const harness = createOfficialTinyAsrHarness();
+      const engine = createWasmTinyAsrEngine({ instantiate: harness.instantiate });
+
+      await expect(
+        engine.init({
+          wasm: new ArrayBuffer(8),
+          model: new Uint8Array([1, 2, 3]).buffer,
+        }),
+      ).rejects.toThrow(/missing model or vad/i);
+      expect(harness.allocated.size).toBe(0);
+    });
+  });
 });
