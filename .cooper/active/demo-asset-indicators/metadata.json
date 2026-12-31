@@ -1,8 +1,0 @@
-{
-  "track_id": "demo-asset-indicators",
-  "title": "Demo Asset Load Indicators & Load Button Visibility",
-  "type": "feature",
-  "status": "completed",
-  "created_at": "2026-12-31T21:15:00+11:00",
-  "capabilities": ["docs-site", "browser-demo"]
-}
