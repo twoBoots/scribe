@@ -228,4 +228,37 @@ describe("WorkerTinyAsrRuntime", () => {
     worker.emitMessage({ type: "ready", id: getRequestId(worker.posted[0]!.message) });
     await initPromise;
   });
+
+  it("should forward typed worker event messages to callbacks.onEvent", async () => {
+    const worker = new MockWorker();
+    const onEvent = vi.fn();
+    const runtime = createWorkerTinyAsrRuntime({
+      workerFactory: () => worker as unknown as Worker,
+    });
+
+    const initPromise = runtime.init(
+      { wasm: new ArrayBuffer(4), model: new ArrayBuffer(4) },
+      { onEvent },
+    );
+    worker.emitMessage({ type: "ready", id: getRequestId(worker.posted[0]!.message) });
+    await initPromise;
+
+    worker.emitMessage({
+      type: "event",
+      event: {
+        kind: "commit",
+        source: "vad",
+        text: "First sentence.",
+        segments: [{ text: "First sentence.", startMs: 0, endMs: 900, isFinal: true }],
+      },
+    });
+
+    expect(onEvent).toHaveBeenCalledTimes(1);
+    expect(onEvent).toHaveBeenCalledWith({
+      kind: "commit",
+      source: "vad",
+      text: "First sentence.",
+      segments: [{ text: "First sentence.", startMs: 0, endMs: 900, isFinal: true }],
+    });
+  });
 });

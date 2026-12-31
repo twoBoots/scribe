@@ -7,6 +7,7 @@ import type {
   ScribeOptions,
   ScribeState,
   ScribeStatus,
+  ScribeTranscriptEvent,
   TranscriptSegment,
   TranscriptionResult,
 } from "../core/types.js";
@@ -22,6 +23,7 @@ export interface UseScribeReturn {
   partialTranscript: Readonly<ShallowRef<string>>;
   transcript: Readonly<ShallowRef<string>>;
   segments: Readonly<ShallowRef<TranscriptSegment[]>>;
+  events: Readonly<ShallowRef<ScribeTranscriptEvent[]>>;
   error: Readonly<ShallowRef<ScribeErrorLike | null>>;
   load: (signal?: AbortSignal) => Promise<void>;
   start: () => Promise<void>;
@@ -43,6 +45,7 @@ export function useScribe(options: UseScribeOptions): UseScribeReturn {
   const partialTranscript = shallowRef<string>(initial.partialTranscript);
   const transcript = shallowRef<string>(initial.transcript);
   const segments = shallowRef<TranscriptSegment[]>(initial.segments);
+  const events = shallowRef<ScribeTranscriptEvent[]>(initial.events);
   const error = shallowRef<ScribeErrorLike | null>(initial.error);
 
   const syncState = (next: ScribeState): void => {
@@ -69,6 +72,9 @@ export function useScribe(options: UseScribeOptions): UseScribeReturn {
     }
     if (segments.value !== next.segments) {
       segments.value = next.segments;
+    }
+    if (events.value !== next.events) {
+      events.value = next.events;
     }
     if (error.value !== next.error) {
       error.value = next.error;
@@ -119,6 +125,7 @@ export function useScribe(options: UseScribeOptions): UseScribeReturn {
     partialTranscript: shallowReadonly(partialTranscript),
     transcript: shallowReadonly(transcript),
     segments: shallowReadonly(segments),
+    events: shallowReadonly(events),
     error: shallowReadonly(error),
     load,
     start,

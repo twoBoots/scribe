@@ -5,6 +5,7 @@ import {
   createUnsupportedEnvironmentError,
 } from "./errors.js";
 import type {
+  ScribeTranscriptEventPayload,
   TinyAsrRuntime,
   TinyAsrRuntimeCallbacks,
   TinyAsrRuntimeInitParams,
@@ -30,6 +31,7 @@ export type WorkerOutboundMessage =
   | { type: "ready"; id: number }
   | { type: "ack"; id: number }
   | { type: "partial"; text: string }
+  | { type: "event"; event: ScribeTranscriptEventPayload }
   | { type: "final"; id?: number; result: TranscriptionResult }
   | { type: "error"; id?: number; message: string };
 
@@ -120,6 +122,11 @@ export function createWorkerTinyAsrRuntime(
 
     if (data.type === "partial") {
       callbacks.onPartial?.(data.text);
+      return;
+    }
+
+    if (data.type === "event") {
+      callbacks.onEvent?.(data.event);
       return;
     }
 

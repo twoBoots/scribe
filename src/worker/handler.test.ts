@@ -456,5 +456,47 @@ describe("createTinyAsrWorkerHandler", () => {
       });
       await transcribeRuntime.dispose();
     });
+
+    it("should forward typed worker event messages without duplicating partial messages on silent follow-up chunks", async () => {
+      const posted: WorkerOutboundMessage[] = [];
+      let pushCount = 0;
+      const handler = createTinyAsrWorkerHandler({
+        postMessage: (msg) => posted.push(msg),
+        decompress: async (buf) => buf,
+        engineFactory: ({ onEvent }) =>
+          createMockEngine({
+            pushAudio: vi.fn(() => {
+              pushCount += 1;
+              if (pushCount === 1) {
+                onEvent({ kind: "partial", source: "model", text: "hello" });
+                onEvent({
+                  kind: "commit",
+                  source: "vad",
+                  text: "Hello.",
+                  segments: [{ text: "Hello.", startMs: 0, endMs: 400, isFinal: true }],
+                });
+              }
+              return "Hello.";
+            }),
+          }),
+      });
+
+      await handler.handleMessage({
+        type: "init",
+        id: 1,
+        wasm: new ArrayBuffer(4),
+        model: new ArrayBuffer(4),
+      });
+      await handler.handleMessage({ type: "start", id: 2 });
+      await handler.handleMessage({ type: "push", chunk: new Float32Array([0.1]) });
+      // Subsequent silent chunk emits no onEvent, must NOT fall back to legacy partial
+      await handler.handleMessage({ type: "push", chunk: new Float32Array([0.0]) });
+
+      const eventMessages = posted.filter((m) => m.type === "event");
+      const partialMessages = posted.filter((m) => m.type === "partial");
+      expect(eventMessages).toHaveLength(2);
+      expect(partialMessages).toHaveLength(0);
+      await handler.dispose();
+    });
   });
 });

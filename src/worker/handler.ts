@@ -1,10 +1,15 @@
+import type { ScribeTranscriptEventPayload } from "../core/types.js";
 import type { WorkerOutboundMessage, WorkerRequestMessage } from "../core/worker-runtime.js";
 import { maybeDecompressGzip } from "./gzip.js";
 import { createWasmTinyAsrEngine, type TinyAsrEngine } from "./wasm-engine.js";
 
+export interface TinyAsrWorkerEngineCallbacks {
+  onEvent: (event: ScribeTranscriptEventPayload) => void;
+}
+
 export interface TinyAsrWorkerHandlerOptions {
   postMessage: (message: WorkerOutboundMessage) => void;
-  engineFactory?: () => TinyAsrEngine;
+  engineFactory?: (callbacks: TinyAsrWorkerEngineCallbacks) => TinyAsrEngine;
   decompress?: (buffer: ArrayBuffer) => Promise<ArrayBuffer>;
 }
 
@@ -22,7 +27,7 @@ export function createTinyAsrWorkerHandler(
 ): TinyAsrWorkerHandler {
   const {
     postMessage,
-    engineFactory = () => createWasmTinyAsrEngine(),
+    engineFactory = (callbacks) => createWasmTinyAsrEngine({ onEvent: callbacks.onEvent }),
     decompress = (buffer: ArrayBuffer) => maybeDecompressGzip(buffer),
   } = options;
 
@@ -30,6 +35,7 @@ export function createTinyAsrWorkerHandler(
   let initialized = false;
   let isStreaming = false;
   let lastPartial = "";
+  let usesTypedEvents = false;
   let disposed = false;
   let queue: Promise<void> = Promise.resolve();
 
@@ -68,6 +74,7 @@ export function createTinyAsrWorkerHandler(
     initialized = false;
     isStreaming = false;
     lastPartial = "";
+    usesTypedEvents = false;
 
     const active = engine;
     engine = null;
@@ -98,6 +105,7 @@ export function createTinyAsrWorkerHandler(
         initialized = false;
         isStreaming = false;
         lastPartial = "";
+        usesTypedEvents = false;
         await safeDisposeEngine(previous);
       }
 
@@ -105,7 +113,14 @@ export function createTinyAsrWorkerHandler(
       try {
         const model = await decompress(message.model);
         const vad = message.vad ? await decompress(message.vad) : undefined;
-        nextEngine = engineFactory();
+        nextEngine = engineFactory({
+          onEvent: (event) => {
+            usesTypedEvents = true;
+            if (!disposed) {
+              postMessage({ type: "event", event });
+            }
+          },
+        });
         await nextEngine.init({
           wasm: message.wasm,
           model,
@@ -165,7 +180,7 @@ export function createTinyAsrWorkerHandler(
       }
       try {
         const partial = await engine.pushAudio(message.chunk);
-        if (partial && partial !== lastPartial) {
+        if (!usesTypedEvents && partial && partial !== lastPartial) {
           lastPartial = partial;
           postMessage({ type: "partial", text: partial });
         }

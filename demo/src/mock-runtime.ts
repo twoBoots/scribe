@@ -4,6 +4,7 @@ import {
   createTranscriptionError,
   type MicCaptureController,
   type ScribeAudioInput,
+  type ScribeTranscriptEventPayload,
   type TinyAsrRuntime,
   type TinyAsrRuntimeCallbacks,
   type TinyAsrRuntimeInitParams,
@@ -117,6 +118,41 @@ export function createMockScribeHarness(options: MockHarnessOptions = {}): MockS
         lastPartial = "";
       },
       pushAudio(_chunk: Float32Array) {
+        if (callbacks.onEvent) {
+          const mockEvents: readonly ScribeTranscriptEventPayload[] = [
+            { kind: "partial", source: "model", text: STREAM_PHRASES[0]! },
+            {
+              kind: "commit",
+              source: "vad",
+              text: `${STREAM_PHRASES[1]!}.`,
+              segments: [{ text: `${STREAM_PHRASES[1]!}.`, startMs: 0, endMs: 700, isFinal: true }],
+            },
+            { kind: "partial", source: "model", text: "Offline mock stream" },
+            {
+              kind: "commit",
+              source: "vad",
+              text: "Offline mock stream running",
+              segments: [
+                { text: "Offline mock stream running", startMs: 750, endMs: 1200, isFinal: true },
+              ],
+            },
+            {
+              kind: "replace",
+              source: "model",
+              text: DEFAULT_FINAL_TRANSCRIPT,
+              segments: [
+                { text: DEFAULT_FINAL_TRANSCRIPT, startMs: 0, endMs: 1400, isFinal: true },
+              ],
+            },
+          ];
+          if (chunkIndex < mockEvents.length) {
+            const event = mockEvents[chunkIndex]!;
+            chunkIndex += 1;
+            lastPartial = event.text;
+            callbacks.onEvent(event);
+          }
+          return;
+        }
         const phrase =
           STREAM_PHRASES[Math.min(chunkIndex, STREAM_PHRASES.length - 1)] ??
           DEFAULT_FINAL_TRANSCRIPT;

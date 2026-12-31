@@ -4,8 +4,12 @@ export type {
   ScribeAudioInput,
   ScribeErrorCode,
   ScribeErrorLike,
+  ScribeEventSource,
   ScribeOptions,
   ScribeStatus,
+  ScribeTranscriptEvent,
+  ScribeTranscriptEventKind,
+  ScribeTranscriptEventPayload,
   TranscriptSegment,
   TranscriptionResult,
 } from "../core/types.js";

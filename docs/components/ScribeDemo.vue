@@ -5,9 +5,12 @@ import {
   DEFAULT_LIVE_MODEL_URL,
   DEFAULT_LIVE_VAD_URL,
   DEFAULT_LIVE_WASM_URL,
+  EVENT_KIND_LABELS,
   createInitialAssetIndicators,
   createLiveDemoScribe,
   createSimulatedDemoScribe,
+  deriveCommittedHistory,
+  formatRelativeTime,
   reduceAssetIndicators,
   type AssetIndicatorUrls,
   type AssetIndicators,
@@ -40,9 +43,13 @@ const state = ref<ScribeState>({
   partialTranscript: "",
   transcript: "",
   segments: [],
+  events: [],
   error: null,
 });
 const assetIndicators = ref<AssetIndicators>(createInitialAssetIndicators(false));
+const showFullEvents = ref(false);
+const committedHistory = computed(() => deriveCommittedHistory(state.value.events));
+const sessionStartMs = computed(() => state.value.events[0]?.timestampMs ?? 0);
 
 function getActiveAssetUrls(): AssetIndicatorUrls {
   if (mode.value === "simulated") {
@@ -316,21 +323,59 @@ onBeforeUnmount(() => {
         <input type="file" accept="audio/*" :disabled="state.isLoading || state.isListening" @change="handleFileUpload" />
       </label>
       <button type="button" @click="handleReset">Reset</button>
+      <label class="scribe-toggle">
+        <input v-model="showFullEvents" type="checkbox" data-scribe="full-events-toggle" />
+        <span>Show full model &amp; VAD events</span>
+      </label>
     </div>
 
-    <div class="scribe-demo-output">
-      <p v-if="state.partialTranscript" class="scribe-partial">
-        <strong>Partial:</strong> {{ state.partialTranscript }}
+    <div v-if="!showFullEvents" class="scribe-demo-output" data-view="clean">
+      <ol v-if="committedHistory.length > 0" class="scribe-history-list" aria-live="polite">
+        <li v-for="entry in committedHistory" :key="entry.id" class="scribe-history-item">
+          <span class="scribe-event-time">{{ formatRelativeTime(entry.timestampMs, sessionStartMs) }}</span>
+          <span class="scribe-history-text">{{ entry.text }}</span>
+          <span v-if="entry.revised" class="scribe-event-badge" data-event-kind="replace">Revised</span>
+        </li>
+      </ol>
+      <p v-if="state.partialTranscript" class="scribe-partial" aria-live="polite">
+        <strong>Listening:</strong> {{ state.partialTranscript }}
       </p>
-      <p v-if="state.transcript" class="scribe-final">
+      <p
+        v-if="committedHistory.length === 0 && !state.partialTranscript && state.transcript"
+        class="scribe-final"
+      >
         <strong>Transcript:</strong> {{ state.transcript }}
       </p>
-      <p v-if="!state.partialTranscript && !state.transcript" class="scribe-empty">
+      <p
+        v-if="committedHistory.length === 0 && !state.partialTranscript && !state.transcript"
+        class="scribe-empty"
+      >
         {{
           state.isReady
             ? "Model loaded. Trigger Start Listening or transcribe audio above."
             : "No transcript yet. Trigger Load Model or Start Listening above."
         }}
+      </p>
+    </div>
+
+    <div v-else class="scribe-demo-output" data-view="full">
+      <ol v-if="state.events.length > 0" class="scribe-event-log" aria-live="polite">
+        <li
+          v-for="event in state.events"
+          :key="event.id"
+          class="scribe-event-row"
+          :data-event-kind="event.kind"
+        >
+          <span class="scribe-event-time">{{ formatRelativeTime(event.timestampMs, sessionStartMs) }}</span>
+          <span class="scribe-event-badge" :data-event-kind="event.kind">
+            {{ EVENT_KIND_LABELS[event.kind] }}
+          </span>
+          <span class="scribe-event-source">{{ event.source }}</span>
+          <span class="scribe-event-text">{{ event.text }}</span>
+        </li>
+      </ol>
+      <p v-else class="scribe-empty">
+        No model or VAD events recorded yet. Trigger Start Listening or transcribe audio above.
       </p>
     </div>
 
@@ -563,5 +608,105 @@ onBeforeUnmount(() => {
   background: var(--vp-c-danger-soft);
   color: var(--vp-c-danger-1);
   font-size: 0.9rem;
+}
+
+.scribe-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--vp-c-text-2);
+  cursor: pointer;
+  margin-left: auto;
+}
+
+.scribe-history-list,
+.scribe-event-log {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.scribe-history-item,
+.scribe-event-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+
+.scribe-event-row[data-event-kind="partial"] .scribe-event-text {
+  color: var(--vp-c-text-2);
+  font-style: italic;
+}
+
+.scribe-event-time {
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.78rem;
+  color: var(--vp-c-text-3);
+}
+
+.scribe-event-source {
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  color: var(--vp-c-text-3);
+}
+
+.scribe-event-badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  border: 1px solid var(--vp-c-divider);
+}
+
+.scribe-event-badge[data-event-kind="partial"] {
+  border-color: #d97706;
+  background: rgba(245, 158, 11, 0.12);
+  color: #b45309;
+}
+
+.scribe-event-badge[data-event-kind="commit"] {
+  border-color: #16a34a;
+  background: rgba(34, 197, 94, 0.12);
+  color: #15803d;
+}
+
+.scribe-event-badge[data-event-kind="replace"] {
+  border-color: #2563eb;
+  background: rgba(59, 130, 246, 0.12);
+  color: #1d4ed8;
+}
+
+.scribe-event-badge[data-event-kind="final"] {
+  border-color: #7c3aed;
+  background: rgba(139, 92, 246, 0.12);
+  color: #6d28d9;
+}
+
+:global(.dark) .scribe-event-badge[data-event-kind="partial"] {
+  border-color: #f59e0b;
+  color: #fde68a;
+}
+
+:global(.dark) .scribe-event-badge[data-event-kind="commit"] {
+  border-color: #22c55e;
+  color: #6ee7b7;
+}
+
+:global(.dark) .scribe-event-badge[data-event-kind="replace"] {
+  border-color: #60a5fa;
+  color: #bfdbfe;
+}
+
+:global(.dark) .scribe-event-badge[data-event-kind="final"] {
+  border-color: #a78bfa;
+  color: #ddd6fe;
 }
 </style>

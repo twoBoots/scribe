@@ -1,4 +1,4 @@
-import type { TranscriptSegment } from "../../src/core/index.js";
+import type { ScribeTranscriptEvent, TranscriptSegment } from "../../src/core/index.js";
 import type { DemoMode } from "./config.js";
 import type { DemoController, DemoState } from "./controller.js";
 import {
@@ -8,6 +8,11 @@ import {
   formatProgress,
   type CacheIndicator,
 } from "./messages.js";
+import {
+  EVENT_KIND_LABELS,
+  deriveCommittedHistory,
+  formatRelativeTime,
+} from "./transcript-history.js";
 
 export interface ViewElement {
   textContent: string | null;
@@ -55,6 +60,86 @@ function formatCacheBadge(
   return CACHE_LABELS[indicator];
 }
 
+function formatHistory(events: readonly ScribeTranscriptEvent[]): string {
+  const history = deriveCommittedHistory(events);
+  if (history.length === 0) {
+    return "No completed sentences yet.";
+  }
+  const startMs = events[0]?.timestampMs ?? 0;
+  return history
+    .map((entry) => {
+      const time = formatRelativeTime(entry.timestampMs, startMs);
+      const suffix = entry.revised ? " [revised]" : "";
+      return `[${time}] ${entry.text}${suffix}`;
+    })
+    .join("\n");
+}
+
+function formatEventLog(events: readonly ScribeTranscriptEvent[]): string {
+  if (events.length === 0) {
+    return "No model or VAD events yet.";
+  }
+  const startMs = events[0]?.timestampMs ?? 0;
+  return events
+    .map((event) => {
+      const time = formatRelativeTime(event.timestampMs, startMs);
+      const label = EVENT_KIND_LABELS[event.kind];
+      return `[${time}] [${label} | ${event.source}] ${event.text}`;
+    })
+    .join("\n");
+}
+
+function renderEventLogElement(
+  container: ViewElement,
+  events: readonly ScribeTranscriptEvent[],
+): void {
+  const domContainer = container as unknown as {
+    ownerDocument?: Document;
+    replaceChildren?: (...nodes: Node[]) => void;
+  };
+  const doc = domContainer.ownerDocument;
+  if (
+    doc &&
+    typeof doc.createElement === "function" &&
+    typeof domContainer.replaceChildren === "function"
+  ) {
+    if (events.length === 0) {
+      domContainer.replaceChildren();
+      container.textContent = "No model or VAD events yet.";
+      return;
+    }
+    const startMs = events[0]?.timestampMs ?? 0;
+    const rows = events.map((event) => {
+      const row = doc.createElement("div");
+      row.className = "event-row";
+      row.setAttribute("data-event-kind", event.kind);
+
+      const time = doc.createElement("span");
+      time.className = "event-time";
+      time.textContent = formatRelativeTime(event.timestampMs, startMs);
+
+      const badge = doc.createElement("span");
+      badge.className = "event-badge";
+      badge.setAttribute("data-event-kind", event.kind);
+      badge.textContent = EVENT_KIND_LABELS[event.kind];
+
+      const source = doc.createElement("span");
+      source.className = "event-source";
+      source.textContent = event.source;
+
+      const text = doc.createElement("span");
+      text.className = "event-text";
+      text.textContent = event.text;
+
+      row.append(time, badge, source, text);
+      return row;
+    });
+    domContainer.replaceChildren(...rows);
+    return;
+  }
+  container.textContent = formatEventLog(events);
+}
+
 function formatSegments(segments: TranscriptSegment[]): string {
   if (segments.length === 0) {
     return "No segments yet.";
@@ -85,6 +170,7 @@ export function mountDemoView(root: ViewRoot, controller: DemoController): () =>
   const fileInput = query<ViewInputElement>(root, "file-input");
   const transcribeBtn = query<ViewButtonElement>(root, "transcribe-btn");
   const resetBtn = query<ViewButtonElement>(root, "reset-btn");
+  const fullEventsToggle = query<ViewInputElement>(root, "full-events-toggle");
   const clearCacheBtn = query<ViewButtonElement>(root, "clear-cache-btn");
 
   const statusBadge = query<ViewElement>(root, "status-badge");
@@ -97,6 +183,9 @@ export function mountDemoView(root: ViewRoot, controller: DemoController): () =>
   const assetVad = query<ViewElement>(root, "asset-vad");
   const partialOutput = query<ViewElement>(root, "partial-output");
   const finalOutput = query<ViewElement>(root, "final-output");
+  const historyOutput = query<ViewElement>(root, "history-output");
+  const eventsPanel = query<ViewElement>(root, "events-panel");
+  const eventsOutput = query<ViewElement>(root, "events-output");
   const segmentsOutput = query<ViewElement>(root, "segments-output");
   const errorBanner = query<ViewElement>(root, "error-banner");
   const errorTitle = query<ViewElement>(root, "error-title");
@@ -203,6 +292,18 @@ export function mountDemoView(root: ViewRoot, controller: DemoController): () =>
         scribe.transcript.length > 0 ? scribe.transcript : "No transcript yet.";
     }
 
+    if (historyOutput) {
+      historyOutput.textContent = formatHistory(scribe.events);
+    }
+
+    const showFullEvents = Boolean(fullEventsToggle?.checked);
+    if (eventsPanel) {
+      eventsPanel.hidden = !showFullEvents;
+    }
+    if (eventsOutput) {
+      renderEventLogElement(eventsOutput, scribe.events);
+    }
+
     if (segmentsOutput) {
       segmentsOutput.textContent = formatSegments(scribe.segments);
     }
@@ -252,6 +353,10 @@ export function mountDemoView(root: ViewRoot, controller: DemoController): () =>
     controller.reset();
   };
 
+  const onToggleFullEvents = (): void => {
+    render(controller.getState());
+  };
+
   const onClearCache = (): void => {
     void controller.clearCache();
   };
@@ -261,6 +366,7 @@ export function mountDemoView(root: ViewRoot, controller: DemoController): () =>
   recordBtn?.addEventListener("click", onRecord);
   transcribeBtn?.addEventListener("click", onTranscribe);
   resetBtn?.addEventListener("click", onReset);
+  fullEventsToggle?.addEventListener("change", onToggleFullEvents);
   clearCacheBtn?.addEventListener("click", onClearCache);
 
   const initialState = controller.getState();
@@ -276,6 +382,7 @@ export function mountDemoView(root: ViewRoot, controller: DemoController): () =>
     recordBtn?.removeEventListener("click", onRecord);
     transcribeBtn?.removeEventListener("click", onTranscribe);
     resetBtn?.removeEventListener("click", onReset);
+    fullEventsToggle?.removeEventListener("change", onToggleFullEvents);
     clearCacheBtn?.removeEventListener("click", onClearCache);
   };
 }

@@ -40,6 +40,10 @@ Defines the concrete browser Web Worker runtime (`@twoBoots/scribe/worker`) that
   THEN the previous engine instance is disposed cleanly before initializing the new instance.
 
 ### Streaming PCM Audio & Transcription
+- GIVEN an active streaming session using the official TinyASR WASM ABI
+  WHEN `tinyasr_session_push` or `tinyasr_session_finish` returns JSON `partial`, `commit`, or `replace` events
+  THEN the worker posts typed `{ type: 'event', event }` outbound messages carrying `kind` (`partial`, `commit`, or `replace`), `source` (`vad` for `commit`, `model` for `partial` and `replace`), formatted `text`, and word-timed `segments` for committed and replaced utterances.
+
 - GIVEN an initialized worker
   WHEN a `start` request message is received
   THEN the streaming session is reset and started and an `{ type: 'ack', id }` message is posted.

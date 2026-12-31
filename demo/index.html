@@ -112,6 +112,10 @@
           <button type="button" class="btn secondary" data-scribe="reset-btn">
             Reset transcript
           </button>
+          <label class="checkbox-field">
+            <input type="checkbox" data-scribe="full-events-toggle" />
+            <span>Show full model &amp; VAD events</span>
+          </label>
         </div>
 
         <div class="file-row">
@@ -132,6 +136,16 @@
           <div class="transcript-box">
             <h3>Final transcript</h3>
             <p aria-live="polite" data-scribe="final-output">No transcript yet.</p>
+          </div>
+          <div class="transcript-box transcript-box-wide">
+            <h3>Sentence history</h3>
+            <pre aria-live="polite" data-scribe="history-output">No completed sentences yet.</pre>
+          </div>
+          <div class="transcript-box transcript-box-wide" data-scribe="events-panel" hidden>
+            <h3>Full model &amp; VAD events</h3>
+            <div class="event-log" aria-live="polite" data-scribe="events-output">
+              No model or VAD events yet.
+            </div>
           </div>
           <div class="transcript-box transcript-box-wide">
             <h3>Segments</h3>

@@ -39,6 +39,10 @@ Defines the framework-agnostic browser speech-to-text core (`createScribe`) for 
   WHEN the runtime emits partial and final transcript updates
   THEN `partialTranscript`, `transcript`, and `segments` in state update immediately and all registered subscribers are notified.
 
+- GIVEN an active listening session where the runtime emits typed streaming events (`partial`, `commit`, `replace`, `final`)
+  WHEN each event arrives via `onEvent`
+  THEN the controller appends a timestamped `ScribeTranscriptEvent` (with monotonic `id`, `kind`, `source`, `text`, optional `segments`, and `timestampMs`) to `state.events`, updates `transcript` and `segments` incrementally on `commit` and `replace`, updates `partialTranscript` on `partial`, and notifies all subscribers.
+
 - GIVEN an active listening session
   WHEN `stop()` is called
   THEN microphone tracks and audio nodes are released, the runtime stream is flushed for any remaining final transcript, and the controller transitions back to `status: 'ready'`.
@@ -64,6 +68,10 @@ Defines the framework-agnostic browser speech-to-text core (`createScribe`) for 
 - GIVEN a controller with accumulated transcripts or an error state
   WHEN `reset()` is called
   THEN `partialTranscript`, `transcript`, `segments`, and `error` are cleared while keeping the loaded model ready (and preserving active `loading`/`listening`/`transcribing` states).
+
+- GIVEN a controller with recorded `state.events`
+  WHEN `reset()` is called
+  THEN `state.events` is cleared to an empty array alongside `partialTranscript`, `transcript`, `segments`, and `error`.
 
 - GIVEN a controller in any state (including loading or listening)
   WHEN `destroy()` is called

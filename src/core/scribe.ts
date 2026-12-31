@@ -15,6 +15,8 @@ import type {
   ScribeOptions,
   ScribeState,
   ScribeStatus,
+  ScribeTranscriptEvent,
+  ScribeTranscriptEventPayload,
   TinyAsrRuntime,
   TranscriptionResult,
 } from "./types.js";
@@ -30,8 +32,21 @@ function buildState(status: ScribeStatus, prev?: Partial<ScribeState>): ScribeSt
     partialTranscript: prev?.partialTranscript ?? "",
     transcript: prev?.transcript ?? "",
     segments: prev?.segments ?? [],
+    events: prev?.events ?? [],
     error: prev?.error ?? null,
   };
+}
+
+function joinTranscriptText(existing: string, addition: string): string {
+  const left = existing.trim();
+  const right = addition.trim();
+  if (!left) {
+    return right;
+  }
+  if (!right) {
+    return left;
+  }
+  return `${left} ${right}`;
 }
 
 function toScribeError(
@@ -51,6 +66,7 @@ export function createScribe(options: ScribeOptions): ScribeController {
   let loadAbortController: AbortController | null = null;
   let isModelLoaded = false;
   let destroyed = false;
+  let nextEventId = 1;
 
   const emit = (next: ScribeState): void => {
     state = next;
@@ -61,6 +77,71 @@ export function createScribe(options: ScribeOptions): ScribeController {
 
   const setStatus = (status: ScribeStatus, patch: Partial<ScribeState> = {}): void => {
     emit(buildState(status, { ...state, ...patch }));
+  };
+
+  const appendEvent = (payload: ScribeTranscriptEventPayload): ScribeTranscriptEvent[] => {
+    const entry: ScribeTranscriptEvent = {
+      ...payload,
+      id: nextEventId,
+      timestampMs: Date.now(),
+    };
+    nextEventId += 1;
+    return [...state.events, entry];
+  };
+
+  const handleRuntimeEvent = (event: ScribeTranscriptEventPayload): void => {
+    if (destroyed) {
+      return;
+    }
+
+    const events = appendEvent(event);
+
+    if (event.kind === "partial") {
+      setStatus(state.status, {
+        partialTranscript: event.text,
+        events,
+      });
+      return;
+    }
+
+    if (event.kind === "commit") {
+      const committedText = event.text.trim();
+      const nextTranscript = joinTranscriptText(state.transcript, committedText);
+      const addedSegments =
+        event.segments && event.segments.length > 0
+          ? event.segments
+          : committedText
+            ? [{ text: committedText, isFinal: true }]
+            : [];
+      setStatus(state.status, {
+        partialTranscript: "",
+        transcript: nextTranscript,
+        segments: [...state.segments, ...addedSegments],
+        events,
+      });
+      return;
+    }
+
+    if (event.kind === "replace") {
+      const replacedText = event.text.trim();
+      const nextSegments =
+        event.segments ?? (replacedText ? [{ text: replacedText, isFinal: true }] : []);
+      setStatus(state.status, {
+        partialTranscript: "",
+        transcript: replacedText,
+        segments: nextSegments,
+        events,
+      });
+      return;
+    }
+
+    const finalText = event.text.trim();
+    setStatus(state.status, {
+      partialTranscript: "",
+      transcript: finalText,
+      segments: event.segments ?? state.segments,
+      events,
+    });
   };
 
   const ensureNotDestroyed = (): void => {
@@ -141,6 +222,7 @@ export function createScribe(options: ScribeOptions): ScribeController {
                 });
               }
             },
+            onEvent: handleRuntimeEvent,
             onError: (err) => {
               if (!destroyed) {
                 setStatus("error", {
@@ -259,10 +341,24 @@ export function createScribe(options: ScribeOptions): ScribeController {
     try {
       const result = await runtime.stopStream();
       ensureNotDestroyed();
+      const trimmedFinal = result.transcript.trim();
+      const lastEvent = state.events[state.events.length - 1];
+      const alreadyFinalized =
+        lastEvent?.kind === "final" && lastEvent.text.trim() === trimmedFinal;
+      const events =
+        trimmedFinal && !alreadyFinalized
+          ? appendEvent({
+              kind: "final",
+              source: "model",
+              text: result.transcript,
+              segments: result.segments,
+            })
+          : state.events;
       setStatus("ready", {
         partialTranscript: "",
         transcript: result.transcript,
         segments: result.segments,
+        events,
         error: null,
       });
       return result;
@@ -301,10 +397,24 @@ export function createScribe(options: ScribeOptions): ScribeController {
       }
       const result = await activeRuntime.transcribeBuffer(pcm16k);
       ensureNotDestroyed();
+      const trimmedFinal = result.transcript.trim();
+      const lastEvent = state.events[state.events.length - 1];
+      const alreadyFinalized =
+        lastEvent?.kind === "final" && lastEvent.text.trim() === trimmedFinal;
+      const events =
+        trimmedFinal && !alreadyFinalized
+          ? appendEvent({
+              kind: "final",
+              source: "model",
+              text: result.transcript,
+              segments: result.segments,
+            })
+          : state.events;
       setStatus("ready", {
         partialTranscript: "",
         transcript: result.transcript,
         segments: result.segments,
+        events,
         error: null,
       });
       return result;
@@ -331,6 +441,7 @@ export function createScribe(options: ScribeOptions): ScribeController {
       partialTranscript: "",
       transcript: "",
       segments: [],
+      events: [],
       error: null,
     });
   };

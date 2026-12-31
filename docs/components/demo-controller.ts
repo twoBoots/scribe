@@ -3,6 +3,7 @@ import {
   createWorkerTinyAsrRuntime,
   type MicCaptureController,
   type ScribeController,
+  type ScribeTranscriptEventPayload,
   type TinyAsrRuntime,
   type TinyAsrRuntimeCallbacks,
   type TranscriptionResult,
@@ -14,6 +15,12 @@ export {
   type AssetIndicatorUrls,
   type AssetLoadStatus,
 } from "../../demo/src/asset-indicators.js";
+export {
+  EVENT_KIND_LABELS,
+  deriveCommittedHistory,
+  formatRelativeTime,
+  type HistorySentenceEntry,
+} from "../../demo/src/transcript-history.js";
 
 export const DEFAULT_LIVE_WASM_URL = "https://dkaraush.github.io/tinyasr/web/tinyasr.wasm";
 export const DEFAULT_LIVE_MODEL_URL =
@@ -35,13 +42,43 @@ export interface LiveDemoConfig {
   fetcher?: typeof fetch;
 }
 
-const SIMULATED_PHRASES = [
-  "Testing browser speech recognition",
-  "Testing browser speech recognition with TinyASR",
-  "Testing browser speech recognition with TinyASR running on-device.",
-] as const;
+const SIMULATED_STREAM_EVENTS: readonly ScribeTranscriptEventPayload[] = [
+  { kind: "partial", source: "model", text: "Testing long listen" },
+  { kind: "partial", source: "model", text: "Testing long listen windows" },
+  {
+    kind: "commit",
+    source: "vad",
+    text: "Testing long listen windows.",
+    segments: [{ text: "Testing long listen windows.", startMs: 0, endMs: 1200, isFinal: true }],
+  },
+  { kind: "partial", source: "model", text: "Each sentence is" },
+  { kind: "partial", source: "model", text: "Each sentence is committed live" },
+  {
+    kind: "commit",
+    source: "vad",
+    text: "Each sentence is committed live",
+    segments: [
+      { text: "Each sentence is committed live", startMs: 1300, endMs: 2500, isFinal: true },
+    ],
+  },
+  {
+    kind: "replace",
+    source: "model",
+    text: "Testing long listen windows. Each sentence is committed live, with punctuation.",
+    segments: [
+      { text: "Testing long listen windows.", startMs: 0, endMs: 1200, isFinal: true },
+      {
+        text: "Each sentence is committed live, with punctuation.",
+        startMs: 1300,
+        endMs: 2800,
+        isFinal: true,
+      },
+    ],
+  },
+];
 
-const FINAL_SIMULATED_PHRASE: string = SIMULATED_PHRASES[2];
+const FINAL_SIMULATED_PHRASE =
+  "Testing long listen windows. Each sentence is committed live, with punctuation.";
 
 function delay(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -113,11 +150,11 @@ export function createSimulatedDemoScribe(options: SimulatedDemoOptions = {}): S
           chunkIndex = 0;
         },
         pushAudio() {
-          const phrase =
-            SIMULATED_PHRASES[Math.min(chunkIndex, SIMULATED_PHRASES.length - 1)] ??
-            FINAL_SIMULATED_PHRASE;
-          chunkIndex += 1;
-          activeCallbacks.onPartial?.(phrase);
+          if (chunkIndex < SIMULATED_STREAM_EVENTS.length) {
+            const event = SIMULATED_STREAM_EVENTS[chunkIndex]!;
+            chunkIndex += 1;
+            activeCallbacks.onEvent?.(event);
+          }
         },
         async stopStream(): Promise<TranscriptionResult> {
           const result: TranscriptionResult = {

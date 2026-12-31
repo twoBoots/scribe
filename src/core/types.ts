@@ -29,6 +29,22 @@ export interface TranscriptionResult {
   segments: TranscriptSegment[];
 }
 
+export type ScribeTranscriptEventKind = "partial" | "commit" | "replace" | "final";
+
+export type ScribeEventSource = "model" | "vad";
+
+export interface ScribeTranscriptEventPayload {
+  kind: ScribeTranscriptEventKind;
+  source: ScribeEventSource;
+  text: string;
+  segments?: TranscriptSegment[];
+}
+
+export interface ScribeTranscriptEvent extends ScribeTranscriptEventPayload {
+  id: number;
+  timestampMs: number;
+}
+
 export interface LoadedScribeAssets {
   wasm: ArrayBuffer;
   model: ArrayBuffer;
@@ -38,6 +54,7 @@ export interface LoadedScribeAssets {
 export interface TinyAsrRuntimeCallbacks {
   onPartial?: (text: string) => void;
   onFinal?: (result: TranscriptionResult) => void;
+  onEvent?: (event: ScribeTranscriptEventPayload) => void;
   onError?: (error: Error) => void;
 }
 
@@ -70,6 +87,7 @@ export interface ScribeState {
   partialTranscript: string;
   transcript: string;
   segments: TranscriptSegment[];
+  events: ScribeTranscriptEvent[];
   error: ScribeErrorLike | null;
 }
 
