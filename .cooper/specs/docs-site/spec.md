@@ -69,6 +69,14 @@ Defines the VitePress documentation site for `@twoBoots/scribe` (`useScribe`), i
   WHEN asset loading progresses from `idle` through `loading` to `loaded` (or fails with an error, or `vadUrl` is blank)
   THEN each indicator updates its visual state (`idle`, `loading`, `loaded`, `error`, or `skipped`) with distinct colour styling and readable status text.
 
+- GIVEN a visitor running a long listening session in the Interactive Demo (simulated or live mode)
+  WHEN sentences are committed by VAD or rewritten by the model during the session
+  THEN Clean mode displays a chronological history of completed sentences as they arrive with the active live partial pinned below.
+
+- GIVEN a visitor toggles Full mode in the Interactive Demo
+  WHEN transcription events arrive or have already been recorded in the session
+  THEN the demo displays an interleaved timeline of all model and VAD events (`partial`, `commit`, `replace`, `final`) with distinct event badges, source labels, timestamps, and incomplete or superseded partial transcripts.
+
 ### Automated GitHub Pages Deployment
 - GIVEN the GitHub Actions workflow `.github/workflows/docs.yml`
   WHEN commits are pushed to `main`
