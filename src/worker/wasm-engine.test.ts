@@ -649,5 +649,161 @@ describe("createWasmTinyAsrEngine", () => {
       ]);
       await engine.dispose();
     });
+
+    it("should apply and clear context via tinyasr_session_set_context and tinyasr_file_set_context and free all temp buffers", async () => {
+      const readMemCString = (memory: WebAssembly.Memory, ptr: number): string | null => {
+        if (ptr === 0) {
+          return null;
+        }
+        const view = new Uint8Array(memory.buffer);
+        let end = ptr;
+        while (end < view.byteLength && view[end] !== 0) {
+          end += 1;
+        }
+        return new TextDecoder("utf-8").decode(view.subarray(ptr, end));
+      };
+
+      const sessionContextCalls: Array<{
+        sessionPtr: number;
+        title: string | null;
+        description: string | null;
+        caption: string | null;
+        score: number;
+      }> = [];
+      const fileContextCalls: Array<{
+        filePtr: number;
+        title: string | null;
+        description: string | null;
+        caption: string | null;
+        score: number;
+      }> = [];
+
+      const harness = createOfficialTinyAsrHarness();
+      const memory = harness.exports.memory as WebAssembly.Memory;
+      harness.exports.tinyasr_session_set_context = vi.fn(
+        (
+          sessionPtr: number,
+          titlePtr: number,
+          descPtr: number,
+          captionPtr: number,
+          score: number,
+        ) => {
+          sessionContextCalls.push({
+            sessionPtr,
+            title: readMemCString(memory, titlePtr),
+            description: readMemCString(memory, descPtr),
+            caption: readMemCString(memory, captionPtr),
+            score,
+          });
+        },
+      );
+      harness.exports.tinyasr_file_set_context = vi.fn(
+        (
+          filePtr: number,
+          titlePtr: number,
+          descPtr: number,
+          captionPtr: number,
+          score: number,
+        ) => {
+          fileContextCalls.push({
+            filePtr,
+            title: readMemCString(memory, titlePtr),
+            description: readMemCString(memory, descPtr),
+            caption: readMemCString(memory, captionPtr),
+            score,
+          });
+        },
+      );
+
+      const engine = createWasmTinyAsrEngine({ instantiate: harness.instantiate });
+      await engine.init({
+        wasm: new ArrayBuffer(8),
+        model: new Uint8Array([1, 2]).buffer,
+        vad: new Uint8Array([3, 4]).buffer,
+      });
+
+      // Start stream with context (empty caption should become 0 ptr, omitted score -> 0)
+      await engine.startStream({
+        title: "twoBoots Scribe",
+        description: "TinyASR WebAssembly",
+        caption: "",
+      });
+      expect(sessionContextCalls).toEqual([
+        {
+          sessionPtr: 202,
+          title: "twoBoots Scribe",
+          description: "TinyASR WebAssembly",
+          caption: null,
+          score: 0,
+        },
+      ]);
+      expect(harness.allocated.size).toBe(0);
+
+      // Live update with explicit score and caption
+      await engine.setContext?.({
+        title: "Cooper SDD",
+        caption: "Spec-driven development",
+        score: 2.25,
+      });
+      expect(sessionContextCalls[1]).toEqual({
+        sessionPtr: 202,
+        title: "Cooper SDD",
+        description: null,
+        caption: "Spec-driven development",
+        score: 2.25,
+      });
+      expect(harness.allocated.size).toBe(0);
+
+      // Clear with null -> (sessionPtr, 0, 0, 0, 0)
+      await engine.setContext?.(null);
+      expect(sessionContextCalls[2]).toEqual({
+        sessionPtr: 202,
+        title: null,
+        description: null,
+        caption: null,
+        score: 0,
+      });
+      expect(harness.allocated.size).toBe(0);
+
+      await engine.stopStream();
+
+      // File transcription with context invokes tinyasr_file_set_context before pushing PCM
+      await engine.transcribeBuffer(new Float32Array([0.1, 0.2]), {
+        title: "Troop",
+        description: "Git worktree",
+        score: 1.8,
+      });
+      expect(fileContextCalls).toEqual([
+        {
+          filePtr: 303,
+          title: "Troop",
+          description: "Git worktree",
+          caption: null,
+          score: 1.8,
+        },
+      ]);
+      expect(harness.allocated.size).toBe(0);
+
+      await engine.dispose();
+    });
+
+    it("should no-op context calls when optional set_context exports are absent", async () => {
+      const harness = createOfficialTinyAsrHarness();
+      const engine = createWasmTinyAsrEngine({ instantiate: harness.instantiate });
+      await engine.init({
+        wasm: new ArrayBuffer(8),
+        model: new Uint8Array([1, 2]).buffer,
+        vad: new Uint8Array([3, 4]).buffer,
+      });
+
+      await engine.startStream({ title: "twoBoots" });
+      await expect(Promise.resolve(engine.setContext?.({ title: "Cooper" }))).resolves.toBeUndefined();
+      await engine.stopStream();
+      expect(
+        await engine.transcribeBuffer(new Float32Array([0.1]), { title: "Troop" }),
+      ).toMatchObject({ transcript: "file done" });
+      expect(harness.allocated.size).toBe(0);
+      await engine.dispose();
+    });
   });
 });

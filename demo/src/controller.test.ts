@@ -181,6 +181,7 @@ describe("demo controller", () => {
       start: vi.fn(async () => {}),
       stop: vi.fn(async () => ({ transcript: "", segments: [] })),
       transcribe: vi.fn(async () => ({ transcript: "", segments: [] })),
+      setContext: vi.fn(async () => {}),
       reset: vi.fn(),
       destroy: destroySpy,
     }));
@@ -219,6 +220,7 @@ describe("demo controller", () => {
       start: vi.fn(async () => {}),
       stop: vi.fn(async () => ({ transcript: "", segments: [] })),
       transcribe: vi.fn(async () => ({ transcript: "", segments: [] })),
+      setContext: vi.fn(async () => {}),
       reset: vi.fn(),
       destroy: vi.fn(async () => {}),
     }));
@@ -278,6 +280,7 @@ describe("demo controller", () => {
         start: vi.fn(async () => {}),
         stop: vi.fn(async () => ({ transcript: "", segments: [] })),
         transcribe: vi.fn(async () => ({ transcript: "", segments: [] })),
+        setContext: vi.fn(async () => {}),
         reset: vi.fn(),
         destroy: vi.fn(async () => {
           if (id === 1) {

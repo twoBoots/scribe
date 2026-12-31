@@ -65,12 +65,31 @@ export interface TinyAsrRuntimeInitParams {
   language?: string;
 }
 
+export interface ScribeContext {
+  title?: string;
+  description?: string;
+  caption?: string;
+  score?: number;
+}
+
+export interface ScribeStartOptions {
+  context?: ScribeContext | null;
+}
+
+export interface ScribeTranscribeOptions {
+  context?: ScribeContext | null;
+}
+
 export interface TinyAsrRuntime {
   init(params: TinyAsrRuntimeInitParams, callbacks: TinyAsrRuntimeCallbacks): Promise<void>;
-  startStream(): Promise<void>;
+  startStream(context?: ScribeContext | null): Promise<void>;
+  setContext?(context: ScribeContext | null): Promise<void>;
   pushAudio(chunk: Float32Array): void;
   stopStream(): Promise<TranscriptionResult>;
-  transcribeBuffer(pcm16k: Float32Array): Promise<TranscriptionResult>;
+  transcribeBuffer(
+    pcm16k: Float32Array,
+    context?: ScribeContext | null,
+  ): Promise<TranscriptionResult>;
   dispose(): Promise<void> | void;
 }
 
@@ -106,6 +125,7 @@ export interface ScribeOptions {
   workerUrl?: string | URL;
   vadUrl?: string;
   language?: string;
+  context?: ScribeContext;
   cacheName?: string;
   cache?: boolean;
   fetcher?: typeof fetch;
@@ -118,9 +138,10 @@ export interface ScribeController {
   getState(): ScribeState;
   subscribe(listener: ScribeListener): () => void;
   load(signal?: AbortSignal): Promise<void>;
-  start(): Promise<void>;
+  start(options?: ScribeStartOptions): Promise<void>;
   stop(): Promise<TranscriptionResult>;
-  transcribe(audio: ScribeAudioInput): Promise<TranscriptionResult>;
+  transcribe(audio: ScribeAudioInput, options?: ScribeTranscribeOptions): Promise<TranscriptionResult>;
+  setContext(context: ScribeContext | null): Promise<void>;
   reset(): void;
   destroy(): Promise<void>;
 }

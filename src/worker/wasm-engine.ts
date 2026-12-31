@@ -1,4 +1,5 @@
 import type {
+  ScribeContext,
   ScribeTranscriptEventPayload,
   TranscriptionResult,
   TranscriptSegment,
@@ -13,10 +14,14 @@ export interface TinyAsrEngineInitParams {
 
 export interface TinyAsrEngine {
   init(params: TinyAsrEngineInitParams): Promise<void>;
-  startStream(): Promise<void> | void;
+  startStream(context?: ScribeContext | null): Promise<void> | void;
+  setContext?(context: ScribeContext | null): Promise<void> | void;
   pushAudio(chunk: Float32Array): Promise<string | null> | string | null;
   stopStream(): Promise<TranscriptionResult> | TranscriptionResult;
-  transcribeBuffer(pcm16k: Float32Array): Promise<TranscriptionResult> | TranscriptionResult;
+  transcribeBuffer(
+    pcm16k: Float32Array,
+    context?: ScribeContext | null,
+  ): Promise<TranscriptionResult> | TranscriptionResult;
   dispose(): Promise<void> | void;
 }
 
@@ -62,6 +67,13 @@ export interface OfficialTinyAsrWasmExports {
   tinyasr_session_push: (sessionPtr: number, pcmPtr: number, sampleCount: number) => number;
   tinyasr_session_finish: (sessionPtr: number) => number;
   tinyasr_session_free: (sessionPtr: number) => void;
+  tinyasr_session_set_context?: (
+    sessionPtr: number,
+    titlePtr: number,
+    descPtr: number,
+    captionPtr: number,
+    score: number,
+  ) => void;
   tinyasr_file_new: (
     modelsPtr: number,
     langPtr: number,
@@ -73,6 +85,13 @@ export interface OfficialTinyAsrWasmExports {
   tinyasr_file_next: (filePtr: number) => number;
   tinyasr_file_finish: (filePtr: number) => void;
   tinyasr_file_free: (filePtr: number) => void;
+  tinyasr_file_set_context?: (
+    filePtr: number,
+    titlePtr: number,
+    descPtr: number,
+    captionPtr: number,
+    score: number,
+  ) => void;
 }
 
 export interface WasmTinyAsrEngineOptions {
@@ -391,6 +410,52 @@ export function createWasmTinyAsrEngine(options: WasmTinyAsrEngineOptions = {}):
     }
   };
 
+  const applyOfficialContext = (
+    ex: OfficialTinyAsrWasmExports,
+    applyFn:
+      | ((
+          targetPtr: number,
+          titlePtr: number,
+          descPtr: number,
+          captionPtr: number,
+          score: number,
+        ) => void)
+      | undefined,
+    targetPtr: number,
+    context: ScribeContext | null,
+  ): void => {
+    if (typeof applyFn !== "function" || targetPtr <= 0) {
+      return;
+    }
+    if (context === null) {
+      applyFn(targetPtr, 0, 0, 0, 0);
+      return;
+    }
+
+    let titleAlloc: [number, number] = [0, 0];
+    let descAlloc: [number, number] = [0, 0];
+    let captionAlloc: [number, number] = [0, 0];
+
+    try {
+      if (context.title) {
+        titleAlloc = putOfficialBytes(ex, TEXT_ENCODER.encode(`${context.title}\0`));
+      }
+      if (context.description) {
+        descAlloc = putOfficialBytes(ex, TEXT_ENCODER.encode(`${context.description}\0`));
+      }
+      if (context.caption) {
+        captionAlloc = putOfficialBytes(ex, TEXT_ENCODER.encode(`${context.caption}\0`));
+      }
+      const score =
+        typeof context.score === "number" && Number.isFinite(context.score) ? context.score : 0;
+      applyFn(targetPtr, titleAlloc[0], descAlloc[0], captionAlloc[0], score);
+    } finally {
+      freeOfficialBytes(ex, captionAlloc);
+      freeOfficialBytes(ex, descAlloc);
+      freeOfficialBytes(ex, titleAlloc);
+    }
+  };
+
   const withOfficialPcm = <T>(
     ex: OfficialTinyAsrWasmExports,
     pcm: Float32Array,
@@ -650,7 +715,7 @@ export function createWasmTinyAsrEngine(options: WasmTinyAsrEngineOptions = {}):
       simpleHandle = createdHandle;
     },
 
-    startStream(): void {
+    startStream(context?: ScribeContext | null): void {
       if (officialExports && officialModelsPtr > 0) {
         if (officialSessionPtr > 0) {
           officialExports.tinyasr_session_free(officialSessionPtr);
@@ -675,6 +740,9 @@ export function createWasmTinyAsrEngine(options: WasmTinyAsrEngineOptions = {}):
             ),
           "TinyASR could not start streaming session.",
         );
+        if (context) {
+          applyOfficialContext(ex, ex.tinyasr_session_set_context, officialSessionPtr, context);
+        }
         return;
       }
 
@@ -682,6 +750,17 @@ export function createWasmTinyAsrEngine(options: WasmTinyAsrEngineOptions = {}):
       const status = activeExports.tinyasr_reset(activeHandle);
       if (status !== 0) {
         throw new Error(`TinyASR tinyasr_reset failed with status ${status}.`);
+      }
+    },
+
+    setContext(context: ScribeContext | null): void {
+      if (officialExports && officialSessionPtr > 0) {
+        applyOfficialContext(
+          officialExports,
+          officialExports.tinyasr_session_set_context,
+          officialSessionPtr,
+          context,
+        );
       }
     },
 
@@ -750,7 +829,7 @@ export function createWasmTinyAsrEngine(options: WasmTinyAsrEngineOptions = {}):
       return normalizeTranscriptionResult(rawText);
     },
 
-    transcribeBuffer(pcm16k: Float32Array): TranscriptionResult {
+    transcribeBuffer(pcm16k: Float32Array, context?: ScribeContext | null): TranscriptionResult {
       if (pcm16k.length === 0) {
         return { transcript: "", segments: [] };
       }
@@ -777,6 +856,9 @@ export function createWasmTinyAsrEngine(options: WasmTinyAsrEngineOptions = {}):
         };
 
         try {
+          if (context) {
+            applyOfficialContext(ex, ex.tinyasr_file_set_context, filePtr, context);
+          }
           for (let offset = 0; offset < pcm16k.length; offset += FILE_CHUNK_SAMPLES) {
             const slice = pcm16k.subarray(
               offset,

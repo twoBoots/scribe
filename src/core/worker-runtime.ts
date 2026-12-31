@@ -5,6 +5,7 @@ import {
   createUnsupportedEnvironmentError,
 } from "./errors.js";
 import type {
+  ScribeContext,
   ScribeTranscriptEventPayload,
   TinyAsrRuntime,
   TinyAsrRuntimeCallbacks,
@@ -21,10 +22,11 @@ export type WorkerRequestMessage =
       vad?: ArrayBuffer;
       language?: string;
     }
-  | { type: "start"; id: number }
+  | { type: "start"; id: number; context?: ScribeContext | null }
+  | { type: "setContext"; id: number; context: ScribeContext | null }
   | { type: "push"; chunk: Float32Array }
   | { type: "stop"; id: number }
-  | { type: "transcribe"; id: number; pcm16k: Float32Array }
+  | { type: "transcribe"; id: number; pcm16k: Float32Array; context?: ScribeContext | null }
   | { type: "dispose" };
 
 export type WorkerOutboundMessage =
@@ -41,7 +43,7 @@ export interface WorkerTinyAsrRuntimeOptions {
 }
 
 interface PendingRequest {
-  kind: "init" | "start" | "stop" | "transcribe";
+  kind: "init" | "start" | "setContext" | "stop" | "transcribe";
   resolve: (value: unknown) => void;
   reject: (reason: unknown) => void;
 }
@@ -217,9 +219,18 @@ export function createWorkerTinyAsrRuntime(
       }
     },
 
-    async startStream(): Promise<void> {
+    async startStream(context?: ScribeContext | null): Promise<void> {
       await sendRequest<void>("start", (id) => ({
-        message: { type: "start", id },
+        message:
+          context !== undefined
+            ? { type: "start", id, context }
+            : { type: "start", id },
+      }));
+    },
+
+    async setContext(context: ScribeContext | null): Promise<void> {
+      await sendRequest<void>("setContext", (id) => ({
+        message: { type: "setContext", id, context },
       }));
     },
 
@@ -236,9 +247,15 @@ export function createWorkerTinyAsrRuntime(
       }));
     },
 
-    async transcribeBuffer(pcm16k: Float32Array): Promise<TranscriptionResult> {
+    async transcribeBuffer(
+      pcm16k: Float32Array,
+      context?: ScribeContext | null,
+    ): Promise<TranscriptionResult> {
       return sendRequest<TranscriptionResult>("transcribe", (id) => ({
-        message: { type: "transcribe", id, pcm16k },
+        message:
+          context !== undefined
+            ? { type: "transcribe", id, pcm16k, context }
+            : { type: "transcribe", id, pcm16k },
         transfer: [pcm16k.buffer],
       }));
     },

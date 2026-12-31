@@ -9,12 +9,15 @@ import {
 import type {
   MicCaptureController,
   ScribeAudioInput,
+  ScribeContext,
   ScribeController,
   ScribeErrorLike,
   ScribeListener,
   ScribeOptions,
+  ScribeStartOptions,
   ScribeState,
   ScribeStatus,
+  ScribeTranscribeOptions,
   ScribeTranscriptEvent,
   ScribeTranscriptEventPayload,
   TinyAsrRuntime,
@@ -67,6 +70,7 @@ export function createScribe(options: ScribeOptions): ScribeController {
   let isModelLoaded = false;
   let destroyed = false;
   let nextEventId = 1;
+  let activeContext: ScribeContext | null = options.context ?? null;
 
   const emit = (next: ScribeState): void => {
     state = next;
@@ -267,7 +271,15 @@ export function createScribe(options: ScribeOptions): ScribeController {
     return loadPromise;
   };
 
-  const start = async (): Promise<void> => {
+  const setContext = async (context: ScribeContext | null): Promise<void> => {
+    ensureNotDestroyed();
+    activeContext = context;
+    if (state.status === "listening" && runtime?.setContext) {
+      await runtime.setContext(activeContext);
+    }
+  };
+
+  const start = async (startOptions?: ScribeStartOptions): Promise<void> => {
     ensureNotDestroyed();
     if (state.status === "listening") {
       return;
@@ -278,6 +290,9 @@ export function createScribe(options: ScribeOptions): ScribeController {
     if (startPromise) {
       return startPromise;
     }
+
+    const effectiveContext: ScribeContext | null =
+      startOptions && "context" in startOptions ? (startOptions.context ?? null) : activeContext;
 
     const runStart = async (): Promise<void> => {
       if (!isModelLoaded || !runtime) {
@@ -301,7 +316,7 @@ export function createScribe(options: ScribeOptions): ScribeController {
           }
         });
         ensureNotDestroyed();
-        await activeRuntime.startStream();
+        await activeRuntime.startStream(effectiveContext);
         ensureNotDestroyed();
         streamStarted = true;
         setStatus("listening", { error: null, partialTranscript: "" });
@@ -371,7 +386,10 @@ export function createScribe(options: ScribeOptions): ScribeController {
     }
   };
 
-  const transcribe = async (audio: ScribeAudioInput): Promise<TranscriptionResult> => {
+  const transcribe = async (
+    audio: ScribeAudioInput,
+    transcribeOptions?: ScribeTranscribeOptions,
+  ): Promise<TranscriptionResult> => {
     ensureNotDestroyed();
     if (state.status === "listening" || state.status === "transcribing") {
       throw createInvalidStateError(`Cannot transcribe while status is '${state.status}'.`);
@@ -385,6 +403,11 @@ export function createScribe(options: ScribeOptions): ScribeController {
       throw createInvalidStateError("TinyASR runtime is not initialized.");
     }
 
+    const effectiveContext: ScribeContext | null =
+      transcribeOptions && "context" in transcribeOptions
+        ? (transcribeOptions.context ?? null)
+        : activeContext;
+
     setStatus("transcribing", { error: null, partialTranscript: "" });
 
     try {
@@ -395,7 +418,7 @@ export function createScribe(options: ScribeOptions): ScribeController {
       if (!activeRuntime) {
         throw createInvalidStateError("TinyASR runtime is not initialized.");
       }
-      const result = await activeRuntime.transcribeBuffer(pcm16k);
+      const result = await activeRuntime.transcribeBuffer(pcm16k, effectiveContext);
       ensureNotDestroyed();
       const trimmedFinal = result.transcript.trim();
       const lastEvent = state.events[state.events.length - 1];
@@ -483,6 +506,7 @@ export function createScribe(options: ScribeOptions): ScribeController {
     start,
     stop,
     transcribe,
+    setContext,
     reset,
     destroy,
   };
