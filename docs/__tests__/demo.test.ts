@@ -76,6 +76,48 @@ describe("Interactive Demo controller (simulated and live modes)", () => {
 
     await scribe.destroy();
   });
+
+  it("should expose verified official TinyASR default URLs and wire custom workerFactory in live mode", async () => {
+    const {
+      DEFAULT_LIVE_MODEL_URL,
+      DEFAULT_LIVE_VAD_URL,
+      DEFAULT_LIVE_WASM_URL,
+      createLiveDemoScribe,
+    } = await import("../components/demo-controller.js");
+
+    expect(DEFAULT_LIVE_WASM_URL).toMatch(/^https:\/\/.+\.wasm$/);
+    expect(DEFAULT_LIVE_MODEL_URL).toMatch(/^https:\/\/.+\.tzf\.gz$/);
+    expect(DEFAULT_LIVE_VAD_URL).toMatch(/^https:\/\/.+\.onnx\.gz$/);
+
+    let workerCreated = false;
+    const scribe = createLiveDemoScribe({
+      wasmUrl: "https://example.invalid/tinyasr.wasm",
+      modelUrl: "https://example.invalid/model.tzf.gz",
+      vadUrl: "https://example.invalid/silero_vad.onnx.gz",
+      fetcher: async () => new Response(new Uint8Array([1, 2, 3]), { status: 200 }),
+      workerFactory: () => {
+        workerCreated = true;
+        const mockWorker = {
+          onmessage: null as ((event: MessageEvent) => void) | null,
+          onerror: null as ((event: ErrorEvent) => void) | null,
+          postMessage(msg: { type: string; id?: number }) {
+            if (msg.type === "init") {
+              setTimeout(() => {
+                mockWorker.onmessage?.({ data: { type: "ready", id: msg.id } } as MessageEvent);
+              }, 0);
+            }
+          },
+          terminate() {},
+        };
+        return mockWorker as unknown as Worker;
+      },
+    });
+
+    await scribe.load();
+    expect(workerCreated).toBe(true);
+    expect(scribe.getState().status).toBe("ready");
+    await scribe.destroy();
+  });
 });
 
 describe("Interactive Demo page and VitePress theme wiring", () => {

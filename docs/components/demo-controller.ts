@@ -1,11 +1,18 @@
 import {
   createScribe,
+  createWorkerTinyAsrRuntime,
   type MicCaptureController,
   type ScribeController,
   type TinyAsrRuntime,
   type TinyAsrRuntimeCallbacks,
   type TranscriptionResult,
 } from "../../src/index.js";
+
+export const DEFAULT_LIVE_WASM_URL = "https://dkaraush.github.io/tinyasr/web/tinyasr.wasm";
+export const DEFAULT_LIVE_MODEL_URL =
+  "https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models/en-es-it-pt.tzf.gz";
+export const DEFAULT_LIVE_VAD_URL =
+  "https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models/silero_vad.onnx.gz";
 
 export interface SimulatedDemoOptions {
   stepDelayMs?: number;
@@ -14,7 +21,9 @@ export interface SimulatedDemoOptions {
 export interface LiveDemoConfig {
   wasmUrl: string;
   modelUrl: string;
+  vadUrl?: string;
   workerUrl?: string;
+  workerFactory?: () => Worker;
   language?: string;
   fetcher?: typeof fetch;
 }
@@ -147,10 +156,16 @@ export function createSimulatedDemoScribe(options: SimulatedDemoOptions = {}): S
 }
 
 export function createLiveDemoScribe(config: LiveDemoConfig): ScribeController {
+  const customWorkerUrl = config.workerUrl?.trim() || undefined;
   return createScribe({
     wasmUrl: config.wasmUrl,
     modelUrl: config.modelUrl,
-    workerUrl: config.workerUrl || undefined,
+    vadUrl: config.vadUrl?.trim() || undefined,
+    workerUrl: customWorkerUrl,
+    runtimeFactory:
+      !customWorkerUrl && config.workerFactory
+        ? () => createWorkerTinyAsrRuntime({ workerFactory: config.workerFactory })
+        : undefined,
     language: config.language || undefined,
     fetcher: config.fetcher,
   });

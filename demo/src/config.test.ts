@@ -1,15 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_MODEL_URL,
+  DEFAULT_VAD_URL,
   DEFAULT_WASM_URL,
+  DEFAULT_WORKER_URL,
   createDefaultDemoConfig,
   validateDemoConfig,
 } from "./config.js";
 
 describe("demo config", () => {
-  it("should expose default Telegram TinyASR WASM and .tzf.gz model URLs", () => {
+  it("should expose default Telegram TinyASR WASM, .tzf.gz model, and Silero VAD URLs", () => {
     expect(DEFAULT_WASM_URL).toMatch(/^https:\/\/.+\.wasm$/);
     expect(DEFAULT_MODEL_URL).toMatch(/^https:\/\/.+\.tzf\.gz$/);
+    expect(DEFAULT_VAD_URL).toMatch(/^https:\/\/.+\.onnx\.gz$/);
+    expect(DEFAULT_WORKER_URL).toBe("./worker.js");
   });
 
   it("should create a default live configuration with caching enabled", () => {
@@ -19,7 +23,8 @@ describe("demo config", () => {
       mode: "live",
       wasmUrl: DEFAULT_WASM_URL,
       modelUrl: DEFAULT_MODEL_URL,
-      workerUrl: "",
+      vadUrl: DEFAULT_VAD_URL,
+      workerUrl: DEFAULT_WORKER_URL,
       language: "en",
       cacheEnabled: true,
     });
@@ -86,7 +91,12 @@ describe("demo config", () => {
     expect(badSchemeError).toContain("model URL");
   });
 
-  it("should reject malformed optional worker URLs in live mode", () => {
+  it("should reject malformed optional VAD and worker URLs in live mode", () => {
+    const badVadError = validateDemoConfig(
+      createDefaultDemoConfig({ vadUrl: "javascript:alert(1)" }),
+    );
+    expect(badVadError).toContain("VAD URL");
+
     const badWorkerError = validateDemoConfig(
       createDefaultDemoConfig({ workerUrl: "data:text/javascript,1" }),
     );

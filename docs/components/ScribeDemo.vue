@@ -1,13 +1,20 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import type { ScribeController, ScribeState } from "../../src/index.js";
-import { createLiveDemoScribe, createSimulatedDemoScribe } from "./demo-controller.js";
+import {
+  DEFAULT_LIVE_MODEL_URL,
+  DEFAULT_LIVE_VAD_URL,
+  DEFAULT_LIVE_WASM_URL,
+  createLiveDemoScribe,
+  createSimulatedDemoScribe,
+} from "./demo-controller.js";
 
 type DemoMode = "simulated" | "live";
 
 const mode = ref<DemoMode>("simulated");
-const wasmUrl = ref("/assets/tinyasr.wasm");
-const modelUrl = ref("/assets/tinyasr-model.bin");
+const wasmUrl = ref(DEFAULT_LIVE_WASM_URL);
+const modelUrl = ref(DEFAULT_LIVE_MODEL_URL);
+const vadUrl = ref(DEFAULT_LIVE_VAD_URL);
 const workerUrl = ref("");
 const language = ref("en");
 
@@ -59,7 +66,12 @@ function rebuildController(): Promise<void> {
         createLiveDemoScribe({
           wasmUrl: wasmUrl.value.trim(),
           modelUrl: modelUrl.value.trim(),
+          vadUrl: vadUrl.value.trim() || undefined,
           workerUrl: workerUrl.value.trim() || undefined,
+          workerFactory: () =>
+            new Worker(new URL("../../src/worker/index.ts", import.meta.url), {
+              type: "module",
+            }),
           language: language.value.trim() || undefined,
         }),
       );
@@ -189,15 +201,19 @@ onBeforeUnmount(() => {
     <div v-if="mode === 'live'" class="scribe-demo-inputs">
       <label>
         <span>wasmUrl</span>
-        <input v-model="wasmUrl" type="url" placeholder="/assets/tinyasr.wasm" @change="rebuildController" />
+        <input v-model="wasmUrl" type="url" :placeholder="DEFAULT_LIVE_WASM_URL" @change="rebuildController" />
       </label>
       <label>
         <span>modelUrl</span>
-        <input v-model="modelUrl" type="url" placeholder="/assets/tinyasr-model.bin" @change="rebuildController" />
+        <input v-model="modelUrl" type="url" :placeholder="DEFAULT_LIVE_MODEL_URL" @change="rebuildController" />
       </label>
       <label>
-        <span>workerUrl (optional)</span>
-        <input v-model="workerUrl" type="url" placeholder="Optional custom worker URL" @change="rebuildController" />
+        <span>vadUrl (Silero VAD)</span>
+        <input v-model="vadUrl" type="url" :placeholder="DEFAULT_LIVE_VAD_URL" @change="rebuildController" />
+      </label>
+      <label>
+        <span>workerUrl (optional override)</span>
+        <input v-model="workerUrl" type="url" placeholder="Built-in TinyASR worker" @change="rebuildController" />
       </label>
       <label>
         <span>language</span>

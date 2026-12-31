@@ -14,7 +14,12 @@ import {
   inspectCacheStatus,
   type AssetCacheState,
 } from "./cache-status.js";
-import { createDefaultDemoConfig, validateDemoConfig, type DemoConfig } from "./config.js";
+import {
+  DEFAULT_WORKER_URL,
+  createDefaultDemoConfig,
+  validateDemoConfig,
+  type DemoConfig,
+} from "./config.js";
 import { formatScribeError } from "./messages.js";
 import { createMockScribeHarness, type MockHarnessOptions } from "./mock-runtime.js";
 
@@ -106,6 +111,7 @@ export function createDemoController(deps: DemoControllerDeps = {}): DemoControl
     const options: ScribeOptions = {
       wasmUrl: urls.wasmUrl,
       modelUrl: urls.modelUrl,
+      vadUrl: nextConfig.vadUrl.trim() || undefined,
       language: nextConfig.language.trim() || undefined,
       cache: nextConfig.cacheEnabled,
       cacheName,
@@ -118,6 +124,7 @@ export function createDemoController(deps: DemoControllerDeps = {}): DemoControl
       options.runtimeFactory = mockHarness.runtimeFactory;
       options.micCaptureFactory = mockHarness.micCaptureFactory;
       options.audioDecoder = mockHarness.audioDecoder;
+      options.vadUrl = undefined;
     } else {
       const baseFetcher = deps.fetcher ?? globalThis.fetch?.bind(globalThis);
       if (typeof baseFetcher === "function") {
@@ -125,9 +132,7 @@ export function createDemoController(deps: DemoControllerDeps = {}): DemoControl
         options.fetcher = tracked.fetcher;
       }
       const trimmedWorkerUrl = nextConfig.workerUrl.trim();
-      if (trimmedWorkerUrl.length > 0) {
-        options.workerUrl = trimmedWorkerUrl;
-      }
+      options.workerUrl = trimmedWorkerUrl.length > 0 ? trimmedWorkerUrl : DEFAULT_WORKER_URL;
     }
 
     const instance = createScribeFn(options);
