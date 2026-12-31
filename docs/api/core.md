@@ -19,6 +19,7 @@ export interface ScribeOptions {
   workerUrl?: string | URL;
   vadUrl?: string;
   language?: string;
+  context?: ScribeContext;
   cacheName?: string;
   cache?: boolean;
   fetcher?: typeof fetch;
@@ -35,6 +36,7 @@ export interface ScribeOptions {
 | `workerUrl` | No | Built-in worker | Custom Web Worker script URL for TinyASR execution. |
 | `vadUrl` | No | `undefined` | Optional voice activity detection binary URL. |
 | `language` | No | `undefined` | Optional language hint forwarded to `runtime.init`. |
+| `context` | No | `undefined` | Optional default `ScribeContext` applied to streams and file transcriptions. |
 | `cache` | No | `true` | Enables or disables browser Cache API persistence. |
 | `cacheName` | No | `"scribe-tinyasr-v1"` | Cache bucket name used with `caches.open`. |
 | `fetcher` | No | `globalThis.fetch` | Custom fetch implementation for tests or custom headers. |
@@ -107,6 +109,27 @@ export interface TranscriptionResult {
 }
 ```
 
+### `ScribeContext`, `ScribeStartOptions` & `ScribeTranscribeOptions`
+
+```ts
+export interface ScribeContext {
+  title?: string;
+  description?: string;
+  caption?: string;
+  score?: number;
+}
+
+export interface ScribeStartOptions {
+  context?: ScribeContext | null;
+}
+
+export interface ScribeTranscribeOptions {
+  context?: ScribeContext | null;
+}
+```
+
+See [Context Biasing](/guide/context-biasing) for TinyASR biasing behaviour, default `score` (`1.5`), and live updates.
+
 ## Controller Methods (`ScribeController`)
 
 ```ts
@@ -114,9 +137,10 @@ export interface ScribeController {
   getState(): ScribeState;
   subscribe(listener: ScribeListener): () => void;
   load(signal?: AbortSignal): Promise<void>;
-  start(): Promise<void>;
+  start(options?: ScribeStartOptions): Promise<void>;
   stop(): Promise<TranscriptionResult>;
-  transcribe(audio: ScribeAudioInput): Promise<TranscriptionResult>;
+  transcribe(audio: ScribeAudioInput, options?: ScribeTranscribeOptions): Promise<TranscriptionResult>;
+  setContext(context: ScribeContext | null): Promise<void>;
   reset(): void;
   destroy(): Promise<void>;
 }
@@ -146,11 +170,12 @@ Downloads configured assets (using Cache API when enabled), initialises the Tiny
 - Calling `load()` once loaded is a no-op.
 - Pass an `AbortSignal` to cancel an in-flight download.
 
-### `start()`
+### `start(options?)`
 
 Starts live microphone capture, resamples audio to 16 kHz mono `Float32Array` PCM, and streams chunks to the runtime.
 
 - Automatically calls `load()` if the model is not yet loaded.
+- Accepts optional `{ context?: ScribeContext | null }` to override the controller's active context for this session.
 - Transitions to `"listening"` once microphone capture and runtime streaming start.
 - Rejects with `INVALID_STATE` if `transcribe()` is currently running.
 
@@ -158,21 +183,33 @@ Starts live microphone capture, resamples audio to 16 kHz mono `Float32Array` PC
 
 Stops microphone tracks and audio nodes, flushes the runtime stream, updates `transcript` and `segments`, transitions back to `"ready"`, and resolves with `TranscriptionResult`.
 
-### `transcribe(audio)`
+### `transcribe(audio, options?)`
 
 Transcribes an existing audio input (`Blob | ArrayBuffer | Float32Array`) offline.
 
 ```ts
 const response = await fetch("/samples/clip.wav");
 const blob = await response.blob();
-const result = await scribe.transcribe(blob);
+const result = await scribe.transcribe(blob, {
+  context: { title: "twoBoots Scribe", score: 1.8 },
+});
 console.log(result.transcript, result.segments);
 ```
 
 - Automatically calls `load()` if the model is not yet loaded.
+- Accepts optional `{ context?: ScribeContext | null }` to override the controller's active context for this call.
 - Normalises `Blob` and `ArrayBuffer` inputs to 16 kHz mono PCM via Web Audio decoding.
 - Passes `Float32Array` inputs straight through (assumed to be 16 kHz mono PCM).
 - Rejects with `INVALID_STATE` if `status` is `"listening"` or `"transcribing"`.
+
+### `setContext(context)`
+
+Updates or clears the controller's active `ScribeContext` (`ScribeContext | null`).
+
+- While `"listening"`, forwards the context immediately to the active TinyASR streaming session without restarting microphone capture.
+- While `"idle"` or `"ready"`, stores the context for subsequent `start()` and `transcribe()` calls.
+- Pass `null` to clear active context biasing.
+- Rejects with `INVALID_STATE` if the controller has been destroyed.
 
 ### `reset()`
 

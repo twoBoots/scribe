@@ -1,5 +1,10 @@
 import type { ScribeTranscriptEvent, TranscriptSegment } from "../../src/core/index.js";
 import type { DemoMode } from "./config.js";
+import {
+  createEmptyContextForm,
+  formatContextSummary,
+  normalizeContextForm,
+} from "./context-biasing.js";
 import type { DemoController, DemoState } from "./controller.js";
 import {
   ASSET_STATUS_LABELS,
@@ -172,6 +177,14 @@ export function mountDemoView(root: ViewRoot, controller: DemoController): () =>
   const resetBtn = query<ViewButtonElement>(root, "reset-btn");
   const fullEventsToggle = query<ViewInputElement>(root, "full-events-toggle");
   const clearCacheBtn = query<ViewButtonElement>(root, "clear-cache-btn");
+  const contextTitleInput = query<ViewInputElement>(root, "context-title");
+  const contextDescriptionInput = query<ViewInputElement>(root, "context-description");
+  const contextCaptionInput = query<ViewInputElement>(root, "context-caption");
+  const contextScoreInput = query<ViewInputElement>(root, "context-score");
+  const applyContextBtn = query<ViewButtonElement>(root, "apply-context-btn");
+  const clearContextBtn = query<ViewButtonElement>(root, "clear-context-btn");
+  const contextSummary = query<ViewElement>(root, "context-summary");
+  const contextError = query<ViewElement>(root, "context-error");
 
   const statusBadge = query<ViewElement>(root, "status-badge");
   const progressBar = query<ViewProgressElement>(root, "progress-bar");
@@ -318,6 +331,10 @@ export function mountDemoView(root: ViewRoot, controller: DemoController): () =>
     if (errorDetail) {
       errorDetail.textContent = banner ? banner.detail : "";
     }
+
+    if (contextSummary) {
+      contextSummary.textContent = formatContextSummary(state.context);
+    }
   };
 
   const onApplyConfig = (): void => {
@@ -361,6 +378,48 @@ export function mountDemoView(root: ViewRoot, controller: DemoController): () =>
     void controller.clearCache();
   };
 
+  const onApplyContext = (): void => {
+    const parsed = normalizeContextForm({
+      title: contextTitleInput?.value ?? "",
+      description: contextDescriptionInput?.value ?? "",
+      caption: contextCaptionInput?.value ?? "",
+      score: contextScoreInput?.value ?? "",
+    });
+    if (parsed.error) {
+      if (contextError) {
+        contextError.textContent = parsed.error;
+        contextError.hidden = false;
+      }
+      return;
+    }
+    if (contextError) {
+      contextError.textContent = "";
+      contextError.hidden = true;
+    }
+    void controller.setContext(parsed.context);
+  };
+
+  const onClearContext = (): void => {
+    const empty = createEmptyContextForm();
+    if (contextTitleInput) {
+      contextTitleInput.value = empty.title;
+    }
+    if (contextDescriptionInput) {
+      contextDescriptionInput.value = empty.description;
+    }
+    if (contextCaptionInput) {
+      contextCaptionInput.value = empty.caption;
+    }
+    if (contextScoreInput) {
+      contextScoreInput.value = empty.score;
+    }
+    if (contextError) {
+      contextError.textContent = "";
+      contextError.hidden = true;
+    }
+    void controller.setContext(null);
+  };
+
   applyConfigBtn?.addEventListener("click", onApplyConfig);
   loadBtn?.addEventListener("click", onLoad);
   recordBtn?.addEventListener("click", onRecord);
@@ -368,6 +427,8 @@ export function mountDemoView(root: ViewRoot, controller: DemoController): () =>
   resetBtn?.addEventListener("click", onReset);
   fullEventsToggle?.addEventListener("change", onToggleFullEvents);
   clearCacheBtn?.addEventListener("click", onClearCache);
+  applyContextBtn?.addEventListener("click", onApplyContext);
+  clearContextBtn?.addEventListener("click", onClearContext);
 
   const initialState = controller.getState();
   syncConfigInputs(initialState);
@@ -384,5 +445,7 @@ export function mountDemoView(root: ViewRoot, controller: DemoController): () =>
     resetBtn?.removeEventListener("click", onReset);
     fullEventsToggle?.removeEventListener("change", onToggleFullEvents);
     clearCacheBtn?.removeEventListener("click", onClearCache);
+    applyContextBtn?.removeEventListener("click", onApplyContext);
+    clearContextBtn?.removeEventListener("click", onClearContext);
   };
 }

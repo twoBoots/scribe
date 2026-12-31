@@ -170,7 +170,9 @@ body {
 
 input[type="text"],
 input[type="url"],
+input[type="number"],
 input[type="file"],
+textarea,
 select {
   width: 100%;
   padding: 0.5rem 0.65rem;
@@ -315,6 +317,42 @@ progress {
 
 .file-row .field {
   flex: 1 1 260px;
+}
+
+.context-panel {
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.75rem 0.9rem;
+  background: var(--bg);
+}
+
+.context-panel summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.context-summary {
+  font-weight: 500;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.context-body {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+}
+
+.context-error {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--danger-text);
 }
 
 .transcript-grid {

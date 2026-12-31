@@ -2,6 +2,7 @@ import {
   createScribe,
   createWorkerTinyAsrRuntime,
   type MicCaptureController,
+  type ScribeContext,
   type ScribeController,
   type ScribeTranscriptEventPayload,
   type TinyAsrRuntime,
@@ -15,6 +16,14 @@ export {
   type AssetIndicatorUrls,
   type AssetLoadStatus,
 } from "../../demo/src/asset-indicators.js";
+export {
+  DEFAULT_CONTEXT_SCORE,
+  createEmptyContextForm,
+  formatContextSummary,
+  normalizeContextForm,
+  type ContextBiasingFormInput,
+  type ContextBiasingParseResult,
+} from "../../demo/src/context-biasing.js";
 export {
   EVENT_KIND_LABELS,
   deriveCommittedHistory,
@@ -30,6 +39,7 @@ export const DEFAULT_LIVE_VAD_URL =
 
 export interface SimulatedDemoOptions {
   stepDelayMs?: number;
+  context?: ScribeContext;
 }
 
 export interface LiveDemoConfig {
@@ -39,6 +49,7 @@ export interface LiveDemoConfig {
   workerUrl?: string;
   workerFactory?: () => Worker;
   language?: string;
+  context?: ScribeContext;
   fetcher?: typeof fetch;
 }
 
@@ -135,6 +146,7 @@ export function createSimulatedDemoScribe(options: SimulatedDemoOptions = {}): S
   return createScribe({
     wasmUrl: "https://demo.local/tinyasr.wasm",
     modelUrl: "https://demo.local/tinyasr-model.bin",
+    context: options.context,
     cache: false,
     fetcher: createSyntheticStreamFetcher(stepDelayMs),
     runtimeFactory: (): TinyAsrRuntime => {
@@ -211,6 +223,7 @@ export function createLiveDemoScribe(config: LiveDemoConfig): ScribeController {
         ? () => createWorkerTinyAsrRuntime({ workerFactory: config.workerFactory })
         : undefined,
     language: config.language || undefined,
+    context: config.context,
     fetcher: config.fetcher,
   });
 }

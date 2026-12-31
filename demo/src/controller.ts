@@ -2,6 +2,7 @@ import {
   DEFAULT_CACHE_NAME,
   createScribe,
   type ScribeAudioInput,
+  type ScribeContext,
   type ScribeController,
   type ScribeErrorCode,
   type ScribeOptions,
@@ -40,6 +41,7 @@ export interface DemoState {
   scribe: ScribeState;
   cache: AssetCacheState;
   assets: AssetIndicators;
+  context: ScribeContext | null;
   banner: DemoBanner | null;
   selectedFileName: string | null;
 }
@@ -62,6 +64,7 @@ export interface DemoController {
   load(): Promise<void>;
   toggleRecording(): Promise<void>;
   transcribeFile(file: ScribeAudioInput, fileName?: string): Promise<void>;
+  setContext(context: ScribeContext | null): Promise<void>;
   reset(): void;
   clearCache(): Promise<boolean>;
   destroy(): Promise<void>;
@@ -83,6 +86,7 @@ export function createDemoController(deps: DemoControllerDeps = {}): DemoControl
   let assetIndicators: AssetIndicators = createInitialAssetIndicators(
     Boolean(getActiveAssetUrls(config).vadUrl),
   );
+  let activeContext: ScribeContext | null = null;
   let banner: DemoBanner | null = null;
   let selectedFileName: string | null = null;
   let scribe: ScribeController;
@@ -95,6 +99,7 @@ export function createDemoController(deps: DemoControllerDeps = {}): DemoControl
     scribe: scribe.getState(),
     cache: { ...cacheState },
     assets: { ...assetIndicators },
+    context: activeContext ? { ...activeContext } : null,
     banner: banner ? { ...banner } : null,
     selectedFileName,
   });
@@ -130,6 +135,7 @@ export function createDemoController(deps: DemoControllerDeps = {}): DemoControl
       modelUrl: urls.modelUrl,
       vadUrl: nextConfig.vadUrl.trim() || undefined,
       language: nextConfig.language.trim() || undefined,
+      context: activeContext ?? undefined,
       cache: nextConfig.cacheEnabled,
       cacheName,
     };
@@ -306,6 +312,19 @@ export function createDemoController(deps: DemoControllerDeps = {}): DemoControl
     }
   };
 
+  const setContext = async (context: ScribeContext | null): Promise<void> => {
+    const token = generation;
+    activeContext = context ? { ...context } : null;
+    try {
+      await scribe.setContext(activeContext);
+      if (!destroyed && token === generation) {
+        emit();
+      }
+    } catch (error) {
+      handleActionError(error, token);
+    }
+  };
+
   const reset = (): void => {
     banner = null;
     selectedFileName = null;
@@ -357,6 +376,7 @@ export function createDemoController(deps: DemoControllerDeps = {}): DemoControl
     load,
     toggleRecording,
     transcribeFile,
+    setContext,
     reset,
     clearCache,
     destroy,
