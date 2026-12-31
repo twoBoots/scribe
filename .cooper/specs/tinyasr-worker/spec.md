@@ -48,6 +48,14 @@ Defines the concrete browser Web Worker runtime (`@twoBoots/scribe/worker`) that
   WHEN a `start` request message is received
   THEN the streaming session is reset and started and an `{ type: 'ack', id }` message is posted.
 
+- GIVEN an initialized worker using the official TinyASR WASM ABI and a `start` message containing a `context` payload (`title`, `description`, `caption`, `score`)
+  WHEN the streaming session is created via `tinyasr_session_new`
+  THEN the worker invokes `tinyasr_session_set_context` with NUL-terminated UTF-8 strings (or `0` for omitted/empty slots) and `score` (`0` when omitted so TinyASR uses its default `1.5`), frees all temporary string allocations, and posts `{ type: 'ack', id }`.
+
+- GIVEN an active streaming session using the official TinyASR WASM ABI
+  WHEN a `setContext` message is received with a `ScribeContext` payload or `null`
+  THEN the worker invokes `tinyasr_session_set_context` on the active session (passing `0` pointers and `0` score when `null` to clear biasing), frees all temporary string allocations, and posts `{ type: 'ack', id }`.
+
 - GIVEN an active streaming session
   WHEN `push` messages containing 16 kHz mono `Float32Array` PCM chunks are received
   THEN non-empty chunks are forwarded to the engine and `{ type: 'partial', text }` messages are posted whenever a new non-empty partial transcript differs from the previously emitted partial.
@@ -64,6 +72,10 @@ Defines the concrete browser Web Worker runtime (`@twoBoots/scribe/worker`) that
 - GIVEN an initialized worker and a 16 kHz mono `Float32Array` audio buffer
   WHEN a `transcribe` request message is received
   THEN the engine transcribes the full buffer, frees temporary WASM heap allocations, and posts `{ type: 'final', id, result }`.
+
+- GIVEN an initialized worker using the official TinyASR WASM ABI and a `transcribe` message containing a `context` payload
+  WHEN the file transcription handle is created via `tinyasr_file_new`
+  THEN the worker invokes `tinyasr_file_set_context` before pushing PCM chunks, frees all temporary string allocations, and posts `{ type: 'final', id, result }`.
 
 - GIVEN an engine failure during `transcribe`
   WHEN a `transcribe` request message is processed

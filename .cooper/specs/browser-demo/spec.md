@@ -60,6 +60,10 @@ Defines the interactive browser playground under `demo/` that demonstrates `@two
   WHEN transcription events are recorded during a session
   THEN an interleaved timeline renders every `partial`, `commit`, `replace`, and `final` event with colour-coded badges, model/VAD source tags, and relative timestamps.
 
+- GIVEN the browser playground renders a collapsible Context Biasing panel
+  WHEN the user enters `title`, `description`, `caption`, or `score` and applies or clears context (before or during an active listening session)
+  THEN the playground normalises the input via `demo/src/context-biasing.ts`, invokes `controller.setContext(...)`, and displays the active biasing summary without restarting microphone capture.
+
 ### Audio File Upload Transcription
 - GIVEN a user selects an audio file via the file input
   WHEN transcription is triggered

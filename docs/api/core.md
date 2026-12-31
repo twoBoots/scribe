@@ -217,4 +217,4 @@ Clears `partialTranscript`, `transcript`, `segments`, and `error`. Keeps the loa
 
 ### `destroy()`
 
-Aborts in-flight loads, stops active microphone capture, disposes the TinyASR worker runtime, and clears all subscribers. Subsequent calls to `load`, `start`, `stop`, or `transcribe` reject with `ScribeError` (`INVALID_STATE`).
+Aborts in-flight loads, stops active microphone capture, disposes the TinyASR worker runtime, and clears all subscribers. Subsequent calls to `load`, `start`, `stop`, `transcribe`, or `setContext` reject with `ScribeError` (`INVALID_STATE`).

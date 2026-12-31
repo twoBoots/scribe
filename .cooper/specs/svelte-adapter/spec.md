@@ -23,6 +23,10 @@ Defines the idiomatic Svelte 4 and Svelte 5 reactive adapter (`useScribe`) expor
   WHEN `load(signal?)`, `start()`, `stop()`, `transcribe(audio)`, `reset()`, or `destroy()` are invoked (directly or after destructuring)
   THEN each method delegates to the underlying `ScribeController` instance, preserves argument forwarding and return values, and propagates state updates to store subscribers.
 
+- GIVEN a `useScribe(options)` store instance
+  WHEN `setContext(context)`, `start({ context })`, or `transcribe(audio, { context })` is invoked (directly or after destructuring)
+  THEN each method delegates to the underlying `ScribeController` instance and preserves argument forwarding and return values.
+
 ### Component Lifecycle & Teardown
 - GIVEN `useScribe(options)` is called during Svelte component initialization where `onDestroy` is available
   WHEN the component unmounts and Svelte executes the `onDestroy` callback

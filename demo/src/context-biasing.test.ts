@@ -90,6 +90,44 @@ describe("context-biasing helper", () => {
     });
   });
 
+  it("should accept numeric score values produced by Vue number inputs", () => {
+    expect(
+      normalizeContextForm({
+        title: "twoBoots",
+        description: "",
+        caption: "",
+        score: 1.8,
+      }),
+    ).toEqual({
+      context: { title: "twoBoots", score: 1.8 },
+      error: null,
+    });
+
+    expect(
+      normalizeContextForm({
+        title: "twoBoots",
+        description: "",
+        caption: "",
+        score: 0,
+      }),
+    ).toEqual({
+      context: { title: "twoBoots" },
+      error: null,
+    });
+
+    expect(
+      normalizeContextForm({
+        title: "twoBoots",
+        description: "",
+        caption: "",
+        score: -1,
+      }),
+    ).toEqual({
+      context: null,
+      error: "Score must be a non-negative number (leave blank for default 1.5).",
+    });
+  });
+
   it("should format active and inactive context summaries", () => {
     expect(formatContextSummary(null)).toBe("Context biasing: off");
     expect(formatContextSummary({ title: "twoBoots" })).toBe(

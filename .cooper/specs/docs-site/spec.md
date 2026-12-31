@@ -16,7 +16,7 @@ Defines the VitePress documentation site for `@twoBoots/scribe` (`useScribe`), i
 
 - GIVEN a visitor navigating the documentation site
   WHEN the sidebar and top navigation are rendered
-  THEN direct links exist for Getting Started, Core API (`createScribe`), TinyASR Assets & Caching, Vue Guide, React Guide, Svelte Guide, Error Codes & Troubleshooting, and the Interactive Demo.
+  THEN direct links exist for Getting Started, Core API (`createScribe`), TinyASR Assets & Caching, Context Biasing, Vue Guide, React Guide, Svelte Guide, Error Codes & Troubleshooting, and the Interactive Demo.
 
 ### Required Content Coverage
 - GIVEN a developer reading the Getting Started guide
@@ -25,7 +25,11 @@ Defines the VitePress documentation site for `@twoBoots/scribe` (`useScribe`), i
 
 - GIVEN a developer reading the Core API reference
   WHEN they inspect `createScribe`
-  THEN `ScribeOptions`, `ScribeState`, `ScribeStatus`, `DownloadProgress`, `TranscriptSegment`, `TranscriptionResult`, and all controller methods (`getState`, `subscribe`, `load`, `start`, `stop`, `transcribe`, `reset`, `destroy`) are documented with accurate TypeScript signatures.
+  THEN `ScribeOptions`, `ScribeContext`, `ScribeStartOptions`, `ScribeTranscribeOptions`, `ScribeState`, `ScribeStatus`, `DownloadProgress`, `TranscriptSegment`, `TranscriptionResult`, and all controller methods (`getState`, `subscribe`, `load`, `start`, `stop`, `transcribe`, `setContext`, `reset`, `destroy`) are documented with accurate TypeScript signatures.
+
+- GIVEN a developer reading the Context Biasing guide
+  WHEN they configure domain terminology or brand names
+  THEN the guide documents TinyASR's three context slots (`title`, `description`, `caption`), automatic BPE single-piece word filtering, `score` biasing strength (default `1.5`), clearing with `null`, live mid-session updates via `setContext`, and per-call overrides on `start` and `transcribe`.
 
 - GIVEN a developer reading the TinyASR WASM & Model Hosting and Caching guide
   WHEN they configure self-hosted assets
@@ -76,6 +80,10 @@ Defines the VitePress documentation site for `@twoBoots/scribe` (`useScribe`), i
 - GIVEN a visitor toggles Full mode in the Interactive Demo
   WHEN transcription events arrive or have already been recorded in the session
   THEN the demo displays an interleaved timeline of all model and VAD events (`partial`, `commit`, `replace`, `final`) with distinct event badges, source labels, timestamps, and incomplete or superseded partial transcripts.
+
+- GIVEN a visitor opening the Interactive Demo
+  WHEN they expand the Context Biasing panel and enter `title`, `description`, `caption`, or `score`
+  THEN they can apply or clear context biasing before starting a session or live mid-session while listening.
 
 ### Automated GitHub Pages Deployment
 - GIVEN the GitHub Actions workflow `.github/workflows/docs.yml`

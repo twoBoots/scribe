@@ -6,7 +6,7 @@ export interface ContextBiasingFormInput {
   title: string;
   description: string;
   caption: string;
-  score: string;
+  score: string | number;
 }
 
 export interface ContextBiasingParseResult {
@@ -27,7 +27,7 @@ export function normalizeContextForm(input: ContextBiasingFormInput): ContextBia
   const title = input.title.trim();
   const description = input.description.trim();
   const caption = input.caption.trim();
-  const rawScore = input.score.trim();
+  const rawScore = String(input.score ?? "").trim();
 
   let parsedScore: number | undefined;
   if (rawScore.length > 0) {

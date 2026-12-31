@@ -741,7 +741,13 @@ export function createWasmTinyAsrEngine(options: WasmTinyAsrEngineOptions = {}):
           "TinyASR could not start streaming session.",
         );
         if (context) {
-          applyOfficialContext(ex, ex.tinyasr_session_set_context, officialSessionPtr, context);
+          try {
+            applyOfficialContext(ex, ex.tinyasr_session_set_context, officialSessionPtr, context);
+          } catch (error) {
+            ex.tinyasr_session_free(officialSessionPtr);
+            officialSessionPtr = 0;
+            throw error;
+          }
         }
         return;
       }

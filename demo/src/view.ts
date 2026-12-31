@@ -411,7 +411,7 @@ export function mountDemoView(root: ViewRoot, controller: DemoController): () =>
       contextCaptionInput.value = empty.caption;
     }
     if (contextScoreInput) {
-      contextScoreInput.value = empty.score;
+      contextScoreInput.value = String(empty.score);
     }
     if (contextError) {
       contextError.textContent = "";

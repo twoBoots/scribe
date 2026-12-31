@@ -291,9 +291,6 @@ export function createScribe(options: ScribeOptions): ScribeController {
       return startPromise;
     }
 
-    const effectiveContext: ScribeContext | null =
-      startOptions && "context" in startOptions ? (startOptions.context ?? null) : activeContext;
-
     const runStart = async (): Promise<void> => {
       if (!isModelLoaded || !runtime) {
         await load();
@@ -316,6 +313,8 @@ export function createScribe(options: ScribeOptions): ScribeController {
           }
         });
         ensureNotDestroyed();
+        const effectiveContext: ScribeContext | null =
+          startOptions?.context !== undefined ? startOptions.context : activeContext;
         await activeRuntime.startStream(effectiveContext);
         ensureNotDestroyed();
         streamStarted = true;
@@ -404,9 +403,7 @@ export function createScribe(options: ScribeOptions): ScribeController {
     }
 
     const effectiveContext: ScribeContext | null =
-      transcribeOptions && "context" in transcribeOptions
-        ? (transcribeOptions.context ?? null)
-        : activeContext;
+      transcribeOptions?.context !== undefined ? transcribeOptions.context : activeContext;
 
     setStatus("transcribing", { error: null, partialTranscript: "" });
 
