@@ -12,6 +12,13 @@
   --danger-text: #991b1b;
   --ok-bg: #ecfdf5;
   --ok-text: #065f46;
+  --warn-bg: #fffbeb;
+  --warn-border: #d97706;
+  --warn-text: #92400e;
+  --warn-dot: #f59e0b;
+  --ok-border: #16a34a;
+  --ok-dot: #22c55e;
+  --idle-dot: #9ca3af;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -28,6 +35,13 @@
     --danger-text: #fecaca;
     --ok-bg: #0d2b22;
     --ok-text: #6ee7b7;
+    --warn-bg: #2b210e;
+    --warn-border: #f59e0b;
+    --warn-text: #fde68a;
+    --warn-dot: #fbbf24;
+    --ok-border: #22c55e;
+    --ok-dot: #4ade80;
+    --idle-dot: #6b7280;
   }
 }
 
@@ -216,6 +230,75 @@ select {
   display: flex;
   flex-wrap: wrap;
   gap: 0.85rem;
+}
+
+.asset-indicators {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.asset-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.18rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--muted);
+}
+
+.asset-pill::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--idle-dot);
+}
+
+.asset-pill[data-asset-status="idle"] {
+  border-color: var(--border);
+  color: var(--muted);
+}
+
+.asset-pill[data-asset-status="loading"] {
+  border-color: var(--warn-border);
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.asset-pill[data-asset-status="loading"]::before {
+  background: var(--warn-dot);
+}
+
+.asset-pill[data-asset-status="loaded"] {
+  border-color: var(--ok-border);
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+
+.asset-pill[data-asset-status="loaded"]::before {
+  background: var(--ok-dot);
+}
+
+.asset-pill[data-asset-status="error"] {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.asset-pill[data-asset-status="error"]::before {
+  background: var(--danger-border);
+}
+
+.asset-pill[data-asset-status="skipped"] {
+  border-style: dashed;
+  border-color: var(--border);
+  color: var(--muted);
+  opacity: 0.8;
 }
 
 progress {

@@ -46,6 +46,7 @@ function createFakeDom(): { root: ViewRoot; elements: Record<string, FakeElement
     "mode",
     "wasm-url",
     "model-url",
+    "vad-url",
     "worker-url",
     "language",
     "cache-enabled",
@@ -61,6 +62,9 @@ function createFakeDom(): { root: ViewRoot; elements: Record<string, FakeElement
     "progress-text",
     "cache-wasm",
     "cache-model",
+    "asset-wasm",
+    "asset-model",
+    "asset-vad",
     "partial-output",
     "final-output",
     "segments-output",
@@ -99,12 +103,23 @@ describe("demo view", () => {
     expect(elements["status-badge"]?.textContent).toBe("Idle");
     expect(elements["record-btn"]?.textContent).toBe("Start recording");
     expect(elements["error-banner"]?.hidden).toBe(true);
+    expect(elements["load-btn"]?.hidden).toBe(false);
+    expect(elements["asset-wasm"]?.getAttribute("data-asset-status")).toBe("idle");
+    expect(elements["asset-model"]?.getAttribute("data-asset-status")).toBe("idle");
+    expect(elements["asset-vad"]?.getAttribute("data-asset-status")).toBe("skipped");
 
     // Load model via button
     elements["load-btn"]?.dispatch("click");
     await vi.waitFor(() => {
       expect(elements["status-badge"]?.textContent).toBe("Ready");
     });
+    expect(elements["load-btn"]?.hidden).toBe(true);
+    expect(elements["asset-wasm"]?.getAttribute("data-asset-status")).toBe("loaded");
+    expect(elements["asset-wasm"]?.textContent).toBe("WASM: Loaded");
+    expect(elements["asset-model"]?.getAttribute("data-asset-status")).toBe("loaded");
+    expect(elements["asset-model"]?.textContent).toBe("Model: Loaded");
+    expect(elements["asset-vad"]?.getAttribute("data-asset-status")).toBe("skipped");
+    expect(elements["asset-vad"]?.textContent).toBe("VAD: Skipped");
     expect(elements["cache-wasm"]?.textContent).toBe("Network (uncached)");
     expect(elements["progress-bar"]?.value).toBe(100);
 
@@ -158,7 +173,7 @@ describe("demo view", () => {
     });
     expect(elements["segments-output"]?.textContent).toContain("Offline mock transcript");
 
-    // Switch to live mode with invalid URL -> error banner visible
+    // Switch to live mode with invalid URL -> error banner visible & load button reappears
     if (elements["mode"] && elements["wasm-url"]) {
       elements["mode"].value = "live";
       elements["wasm-url"].value = "bad-url";
@@ -166,7 +181,9 @@ describe("demo view", () => {
     elements["apply-config"]?.dispatch("click");
     await vi.waitFor(() => {
       expect(controller.getState().config.mode).toBe("live");
+      expect(elements["load-btn"]?.hidden).toBe(false);
     });
+    expect(elements["asset-wasm"]?.getAttribute("data-asset-status")).toBe("idle");
 
     elements["load-btn"]?.dispatch("click");
     await vi.waitFor(() => {
@@ -175,13 +192,15 @@ describe("demo view", () => {
     expect(elements["error-title"]?.textContent).toBe("Invalid configuration");
     expect(elements["error-detail"]?.textContent).toContain("WASM URL");
 
-    // Clear cache button resets cache badges and clears banner and error code
+    // Clear cache button resets cache badges, asset indicators, load button, and banner
     elements["clear-cache-btn"]?.dispatch("click");
     await vi.waitFor(() => {
       expect(elements["error-banner"]?.hidden).toBe(true);
     });
     expect(elements["error-banner"]?.getAttribute("data-error-code")).toBe("");
     expect(elements["cache-wasm"]?.textContent).toBe("Idle");
+    expect(elements["load-btn"]?.hidden).toBe(false);
+    expect(elements["asset-wasm"]?.getAttribute("data-asset-status")).toBe("idle");
 
     dispose();
     await controller.destroy();

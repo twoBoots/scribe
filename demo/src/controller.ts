@@ -8,6 +8,12 @@ import {
   type ScribeState,
 } from "../../src/core/index.js";
 import {
+  createInitialAssetIndicators,
+  reduceAssetIndicators,
+  type AssetIndicatorUrls,
+  type AssetIndicators,
+} from "./asset-indicators.js";
+import {
   clearScribeCache,
   createInitialCacheState,
   createTrackedFetcher,
@@ -33,6 +39,7 @@ export interface DemoState {
   config: DemoConfig;
   scribe: ScribeState;
   cache: AssetCacheState;
+  assets: AssetIndicators;
   banner: DemoBanner | null;
   selectedFileName: string | null;
 }
@@ -65,8 +72,17 @@ export function createDemoController(deps: DemoControllerDeps = {}): DemoControl
   const cacheName = deps.cacheName ?? DEFAULT_CACHE_NAME;
   const listeners = new Set<DemoListener>();
 
+  const getActiveAssetUrls = (activeConfig: DemoConfig): AssetIndicatorUrls => ({
+    wasmUrl: activeConfig.wasmUrl.trim(),
+    modelUrl: activeConfig.modelUrl.trim(),
+    vadUrl: activeConfig.mode === "mock" ? undefined : activeConfig.vadUrl.trim() || undefined,
+  });
+
   let config: DemoConfig = createDefaultDemoConfig(deps.initialConfig);
   let cacheState: AssetCacheState = createInitialCacheState();
+  let assetIndicators: AssetIndicators = createInitialAssetIndicators(
+    Boolean(getActiveAssetUrls(config).vadUrl),
+  );
   let banner: DemoBanner | null = null;
   let selectedFileName: string | null = null;
   let scribe: ScribeController;
@@ -78,6 +94,7 @@ export function createDemoController(deps: DemoControllerDeps = {}): DemoControl
     config: { ...config },
     scribe: scribe.getState(),
     cache: { ...cacheState },
+    assets: { ...assetIndicators },
     banner: banner ? { ...banner } : null,
     selectedFileName,
   });
@@ -135,11 +152,15 @@ export function createDemoController(deps: DemoControllerDeps = {}): DemoControl
       options.workerUrl = trimmedWorkerUrl.length > 0 ? trimmedWorkerUrl : DEFAULT_WORKER_URL;
     }
 
+    const activeUrls = getActiveAssetUrls(nextConfig);
+    assetIndicators = createInitialAssetIndicators(Boolean(activeUrls.vadUrl));
+
     const instance = createScribeFn(options);
     unsubscribeScribe = instance.subscribe((scribeState) => {
       if (destroyed || token !== generation) {
         return;
       }
+      assetIndicators = reduceAssetIndicators(assetIndicators, scribeState, activeUrls);
       if (scribeState.error) {
         banner = formatScribeError(scribeState.error);
       }
@@ -211,6 +232,7 @@ export function createDemoController(deps: DemoControllerDeps = {}): DemoControl
     const token = generation;
     config = { ...config, ...patch };
     cacheState = createInitialCacheState();
+    assetIndicators = createInitialAssetIndicators(Boolean(getActiveAssetUrls(config).vadUrl));
     banner = null;
 
     const rebuilt = await recreateScribe(token);
@@ -302,6 +324,7 @@ export function createDemoController(deps: DemoControllerDeps = {}): DemoControl
       return deleted;
     }
     cacheState = createInitialCacheState();
+    assetIndicators = createInitialAssetIndicators(Boolean(getActiveAssetUrls(config).vadUrl));
     banner = null;
     const rebuilt = await recreateScribe(token);
     if (rebuilt) {

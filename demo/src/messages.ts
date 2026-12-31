@@ -5,6 +5,7 @@ import {
   type ScribeErrorCode,
   type ScribeStatus,
 } from "../../src/core/index.js";
+import type { AssetLoadStatus } from "./asset-indicators.js";
 
 export type CacheIndicator = "idle" | "hit" | "miss" | "unavailable";
 
@@ -28,6 +29,14 @@ export const CACHE_LABELS: Record<CacheIndicator, string> = {
   hit: "Cache hit",
   miss: "Network (cached)",
   unavailable: "Network (no Cache API)",
+};
+
+export const ASSET_STATUS_LABELS: Record<AssetLoadStatus, string> = {
+  idle: "Idle",
+  loading: "Loading",
+  loaded: "Loaded",
+  error: "Error",
+  skipped: "Skipped",
 };
 
 const ASSET_LABELS: Record<AssetKind, string> = {
