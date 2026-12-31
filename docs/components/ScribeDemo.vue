@@ -326,7 +326,11 @@ onBeforeUnmount(() => {
         <strong>Transcript:</strong> {{ state.transcript }}
       </p>
       <p v-if="!state.partialTranscript && !state.transcript" class="scribe-empty">
-        No transcript yet. Trigger Load Model or Start Listening above.
+        {{
+          state.isReady
+            ? "Model loaded. Trigger Start Listening or transcribe audio above."
+            : "No transcript yet. Trigger Load Model or Start Listening above."
+        }}
       </p>
     </div>
 
@@ -459,6 +463,21 @@ onBeforeUnmount(() => {
 
 .scribe-asset-pill[data-asset-status="error"] .scribe-asset-dot {
   background: #ef4444;
+}
+
+:global(.dark) .scribe-asset-pill[data-asset-status="loading"] {
+  border-color: #f59e0b;
+  color: #fde68a;
+}
+
+:global(.dark) .scribe-asset-pill[data-asset-status="loaded"] {
+  border-color: #22c55e;
+  color: #6ee7b7;
+}
+
+:global(.dark) .scribe-asset-pill[data-asset-status="error"] {
+  border-color: #f87171;
+  color: #fecaca;
 }
 
 .scribe-asset-pill[data-asset-status="skipped"] {

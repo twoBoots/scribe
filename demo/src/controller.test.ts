@@ -364,6 +364,25 @@ describe("demo controller", () => {
       vad: "skipped",
     });
 
+    // Live mode load failure marks the failing asset as error
+    const failingController = createDemoController({
+      initialConfig: {
+        mode: "live",
+        cacheEnabled: false,
+        wasmUrl: "https://cdn.example/tinyasr.wasm",
+        modelUrl: "https://cdn.example/model.tzf.gz",
+        vadUrl: "",
+      },
+      fetcher: async () => new Response("Not Found", { status: 404, statusText: "Not Found" }),
+    });
+    await failingController.load();
+    expect(failingController.getState().assets).toEqual({
+      wasm: "error",
+      model: "idle",
+      vad: "skipped",
+    });
+    await failingController.destroy();
+
     unsub();
     await controller.destroy();
   });
