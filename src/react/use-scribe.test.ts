@@ -243,6 +243,7 @@ describe("useScribe", () => {
       expect(snap.start).toBe(first.start);
       expect(snap.stop).toBe(first.stop);
       expect(snap.transcribe).toBe(first.transcribe);
+      expect(snap.setContext).toBe(first.setContext);
       expect(snap.reset).toBe(first.reset);
       expect(snap.destroy).toBe(first.destroy);
     }
@@ -445,6 +446,57 @@ describe("useScribe", () => {
     });
     await act(async () => {
       root2.unmount();
+    });
+  });
+
+  it("should delegate setContext and forward context options on start and transcribe", async () => {
+    const setContextSpy = vi.fn(async () => {});
+    const mockRuntime = createMockRuntime({ setContext: setContextSpy });
+    const mockMic = createMockMicCapture();
+    let latest!: UseScribeReturn;
+
+    function TestComponent() {
+      latest = useScribe({
+        wasmUrl: "https://cdn.example.com/tinyasr.wasm",
+        modelUrl: "https://cdn.example.com/en.tzf.gz",
+        context: { title: "twoBoots" },
+        cache: false,
+        fetcher: createOkFetcher(),
+        runtimeFactory: () => mockRuntime.runtime,
+        micCaptureFactory: () => mockMic.mic,
+      });
+      return createElement("div", null, latest.status);
+    }
+
+    const root = createRoot(container);
+    act(() => {
+      root.render(createElement(TestComponent));
+    });
+
+    const startCtx = { title: "ReactBias", score: 2.0 };
+    await act(async () => {
+      await latest.start({ context: startCtx });
+    });
+    expect(mockRuntime.runtime.startStream).toHaveBeenLastCalledWith(startCtx);
+
+    const liveCtx = { title: "LiveReact", caption: "Updated" };
+    await act(async () => {
+      await latest.setContext(liveCtx);
+      await latest.setContext(null);
+      await latest.stop();
+    });
+    expect(setContextSpy).toHaveBeenNthCalledWith(1, liveCtx);
+    expect(setContextSpy).toHaveBeenNthCalledWith(2, null);
+
+    const pcm = new Float32Array([0.1, -0.1]);
+    const fileCtx = { title: "FileReact", score: 1.8 };
+    await act(async () => {
+      await latest.transcribe(pcm, { context: fileCtx });
+    });
+    expect(mockRuntime.runtime.transcribeBuffer).toHaveBeenLastCalledWith(pcm, fileCtx);
+
+    await act(async () => {
+      root.unmount();
     });
   });
 });

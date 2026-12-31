@@ -2,9 +2,12 @@ import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { createScribe } from "../core/scribe.js";
 import type {
   ScribeAudioInput,
+  ScribeContext,
   ScribeController,
   ScribeOptions,
+  ScribeStartOptions,
   ScribeState,
+  ScribeTranscribeOptions,
   ScribeTranscriptEvent,
   TranscriptSegment,
   TranscriptionResult,
@@ -34,9 +37,13 @@ export type UseScribeOptions = ScribeOptions;
 
 export interface UseScribeReturn extends ScribeState {
   load: (signal?: AbortSignal) => Promise<void>;
-  start: () => Promise<void>;
+  start: (options?: ScribeStartOptions) => Promise<void>;
   stop: () => Promise<TranscriptionResult>;
-  transcribe: (audio: ScribeAudioInput) => Promise<TranscriptionResult>;
+  transcribe: (
+    audio: ScribeAudioInput,
+    options?: ScribeTranscribeOptions,
+  ) => Promise<TranscriptionResult>;
+  setContext: (context: ScribeContext | null) => Promise<void>;
   reset: () => void;
   destroy: () => Promise<void>;
 }
@@ -78,7 +85,10 @@ export function useScribe(options: UseScribeOptions): UseScribeReturn {
     [getController],
   );
 
-  const start = useCallback((): Promise<void> => getController().start(), [getController]);
+  const start = useCallback(
+    (startOptions?: ScribeStartOptions): Promise<void> => getController().start(startOptions),
+    [getController],
+  );
 
   const stop = useCallback(
     (): Promise<TranscriptionResult> => getController().stop(),
@@ -86,7 +96,15 @@ export function useScribe(options: UseScribeOptions): UseScribeReturn {
   );
 
   const transcribe = useCallback(
-    (audio: ScribeAudioInput): Promise<TranscriptionResult> => getController().transcribe(audio),
+    (
+      audio: ScribeAudioInput,
+      transcribeOptions?: ScribeTranscribeOptions,
+    ): Promise<TranscriptionResult> => getController().transcribe(audio, transcribeOptions),
+    [getController],
+  );
+
+  const setContext = useCallback(
+    (context: ScribeContext | null): Promise<void> => getController().setContext(context),
     [getController],
   );
 
@@ -107,6 +125,7 @@ export function useScribe(options: UseScribeOptions): UseScribeReturn {
     start,
     stop,
     transcribe,
+    setContext,
     reset,
     destroy,
   };

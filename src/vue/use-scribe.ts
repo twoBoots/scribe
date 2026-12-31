@@ -3,10 +3,13 @@ import { createScribe } from "../core/scribe.js";
 import type {
   DownloadProgress,
   ScribeAudioInput,
+  ScribeContext,
   ScribeErrorLike,
   ScribeOptions,
+  ScribeStartOptions,
   ScribeState,
   ScribeStatus,
+  ScribeTranscribeOptions,
   ScribeTranscriptEvent,
   TranscriptSegment,
   TranscriptionResult,
@@ -26,9 +29,13 @@ export interface UseScribeReturn {
   events: Readonly<ShallowRef<ScribeTranscriptEvent[]>>;
   error: Readonly<ShallowRef<ScribeErrorLike | null>>;
   load: (signal?: AbortSignal) => Promise<void>;
-  start: () => Promise<void>;
+  start: (options?: ScribeStartOptions) => Promise<void>;
   stop: () => Promise<TranscriptionResult>;
-  transcribe: (audio: ScribeAudioInput) => Promise<TranscriptionResult>;
+  transcribe: (
+    audio: ScribeAudioInput,
+    options?: ScribeTranscribeOptions,
+  ) => Promise<TranscriptionResult>;
+  setContext: (context: ScribeContext | null) => Promise<void>;
   reset: () => void;
   destroy: () => Promise<void>;
 }
@@ -86,10 +93,15 @@ export function useScribe(options: UseScribeOptions): UseScribeReturn {
   let inFlightDestroy: Promise<void> | null = null;
 
   const load = (signal?: AbortSignal): Promise<void> => controller.load(signal);
-  const start = (): Promise<void> => controller.start();
+  const start = (startOptions?: ScribeStartOptions): Promise<void> =>
+    controller.start(startOptions);
   const stop = (): Promise<TranscriptionResult> => controller.stop();
-  const transcribe = (audio: ScribeAudioInput): Promise<TranscriptionResult> =>
-    controller.transcribe(audio);
+  const transcribe = (
+    audio: ScribeAudioInput,
+    transcribeOptions?: ScribeTranscribeOptions,
+  ): Promise<TranscriptionResult> => controller.transcribe(audio, transcribeOptions);
+  const setContext = (context: ScribeContext | null): Promise<void> =>
+    controller.setContext(context);
   const reset = (): void => {
     controller.reset();
   };
@@ -131,6 +143,7 @@ export function useScribe(options: UseScribeOptions): UseScribeReturn {
     start,
     stop,
     transcribe,
+    setContext,
     reset,
     destroy,
   };
