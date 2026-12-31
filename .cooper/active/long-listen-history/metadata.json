@@ -2,7 +2,7 @@
   "track_id": "long-listen-history",
   "title": "Long Listen Sentence History & Full Model/VAD Event Timeline",
   "type": "feature",
-  "status": "new",
+  "status": "in_progress",
   "created_at": "2026-12-31T21:32:00+11:00",
   "capabilities": ["scribe-core", "tinyasr-worker", "docs-site", "browser-demo"]
 }

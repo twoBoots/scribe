@@ -2,7 +2,7 @@
 
 ## Phase 1: Core & Worker Typed Streaming Event Pipeline (`scribe-core`, `tinyasr-worker`, Adapters)
 
-- [ ] Task: Core Types, Worker Bridge & Controller Event Log (`src/core/types.ts`, `src/core/worker-runtime.ts`, `src/core/scribe.ts`, `src/core/index.ts`, adapters)
+- [~] Task: Core Types, Worker Bridge & Controller Event Log (`src/core/types.ts`, `src/core/worker-runtime.ts`, `src/core/scribe.ts`, `src/core/index.ts`, adapters)
   - [ ] Sub-task: Write unit tests in `src/core/worker-runtime.test.ts`, `src/core/scribe.test.ts`, and `src/vue/use-scribe.test.ts` verifying `{ type: "event", event }` forwarding, incremental `state.events` recording (`partial`, `commit`, `replace`, `final`), mid-stream `transcript`/`segments` updates, and `reset()` clearing `events` (Red)
   - [ ] Sub-task: Implement `ScribeTranscriptEvent` types, `WorkerOutboundMessage` `"event"` handling, `scribe.ts` `onEvent` reducer, and expose `events` in `src/vue/use-scribe.ts` + `src/react/use-scribe.ts` `SERVER_SNAPSHOT` (Green)
   - [ ] Sub-task: Refactor & verify strict types and >80% coverage (Refactor)
