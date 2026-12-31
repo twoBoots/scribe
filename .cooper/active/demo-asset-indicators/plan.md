@@ -2,11 +2,11 @@
 
 ## Phase 1: Pure Asset Indicator Reducer & VitePress Interactive Demo
 
-- [~] Task: Asset Load Indicator Reducer (`docs/components/demo-controller.ts`)
-  - [ ] Sub-task: Write unit tests in `docs/__tests__/demo.test.ts` covering `idle`, `loading` (`wasm` -> `model` -> `vad`), `loaded`, `error` (`ASSET_LOAD_FAILED` URL match, `ENGINE_INIT_FAILED`, and runtime error preservation), and `skipped` when `vadUrl` is blank (Red)
-  - [ ] Sub-task: Implement `createInitialAssetIndicators` and `reduceAssetIndicators` in `docs/components/demo-controller.ts` (Green)
-  - [ ] Sub-task: Refactor & verify strict types and >80% coverage (Refactor)
-- [ ] Task: VitePress Interactive Demo UI (`docs/components/ScribeDemo.vue`)
+- [x] Task: Asset Load Indicator Reducer (`docs/components/demo-controller.ts`) (3142ad2)
+  - [x] Sub-task: Write unit tests in `docs/__tests__/demo.test.ts` covering `idle`, `loading` (`wasm` -> `model` -> `vad`), `loaded`, `error` (`ASSET_LOAD_FAILED` URL match, `ENGINE_INIT_FAILED`, and runtime error preservation), and `skipped` when `vadUrl` is blank (Red)
+  - [x] Sub-task: Implement `createInitialAssetIndicators` and `reduceAssetIndicators` in `docs/components/demo-controller.ts` (Green)
+  - [x] Sub-task: Refactor & verify strict types and >80% coverage (Refactor)
+- [~] Task: VitePress Interactive Demo UI (`docs/components/ScribeDemo.vue`)
   - [ ] Sub-task: Hide **Load Model** button when `state.isReady` is `true` and reappear on URL/mode rebuild
   - [ ] Sub-task: Render colour-coded `WASM`, `Model`, and `VAD` status pills (`idle`, `loading`, `loaded`, `error`, `skipped`) with accessible labels and CSS colour states
   - [ ] Sub-task: Verify `npm run docs:build` and `docs/__tests__/demo.test.ts` pass
